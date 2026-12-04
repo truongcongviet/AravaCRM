@@ -20,7 +20,7 @@ function Kpi({ label, value, href, tone }: { label: string; value: number; href?
       <div className={cx("mt-1 text-3xl font-semibold tabular-nums", tone === "danger" && value > 0 ? "text-rose-600" : "text-slate-900")}>
         {value}
       </div>
-      {href && <div className="mt-1 text-xs text-emerald-700">Xem danh sách →</div>}
+      {href && <div className="mt-1 text-xs text-brand-700">Xem danh sách →</div>}
     </Card>
   );
   return href ? <Link href={href}>{body}</Link> : body;
@@ -40,7 +40,7 @@ function Bars({ title, note, rows }: { title: string; note?: string; rows: { lab
             </span>
             <span className="h-2.5 overflow-hidden rounded-full bg-slate-100">
               <span
-                className={cx("block h-full rounded-full", r.color ?? "bg-emerald-500")}
+                className={cx("block h-full rounded-full", r.color ?? "bg-brand-500")}
                 style={{ width: `${(r.value / max) * 100}%` }}
               />
             </span>
@@ -168,7 +168,7 @@ export default function DashboardPage() {
             <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
               <span className="text-xs tabular-nums text-slate-600">{v || ""}</span>
               <span
-                className={cx("w-full rounded-t", months[i] === month ? "bg-emerald-600" : "bg-emerald-300")}
+                className={cx("w-full rounded-t", months[i] === month ? "bg-brand-600" : "bg-brand-300")}
                 style={{ height: `${Math.max((v / monthlyMax) * 80, v ? 4 : 1)}%` }}
               />
               <span className="text-xs text-slate-500">T{i + 1}</span>

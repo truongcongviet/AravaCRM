@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { Card, Empty, INPUT, LEVEL_STYLE, LinkButton, Loading, PageHeader, Segmented, Select, StatusBadge, cx } from "@/components/ui";
+import { Card, Empty, LEVEL_STYLE, LinkButton, Loading, PageHeader, Pills, SearchInput, Segmented, Select, StatusBadge, cx } from "@/components/ui";
 import { CLOSED, FLOW, SECTORS, STATUS } from "@/lib/catalog";
 import { staffNames } from "@/lib/staff";
 import { todayISO } from "@/lib/dates";
@@ -69,12 +69,20 @@ function CustomerList() {
     .sort((a, b) => urgency(a) - urgency(b) || a.name.localeCompare(b.name, "vi"));
 
   const count = (f: Filter) => pool.filter((c) => matches(c, f, today)).length;
-  const pills: { value: Filter; label: string }[] = [
-    { value: "all", label: "Tất cả" },
-    ...(count("overdue") || filter === "overdue" ? [{ value: "overdue" as Filter, label: "Quá hạn hồ sơ" }] : []),
-    ...(filter === "has_visa" ? [{ value: "has_visa" as Filter, label: "Đã có visa (tổng)" }] : []),
-    ...[...FLOW, ...CLOSED].map((s) => ({ value: s as Filter, label: STATUS[s].short })),
+  const pill = (value: Filter, label: string, danger?: boolean) => ({ value, label, count: count(value), danger });
+  const pills = [
+    pill("all", "Tất cả"),
+    ...(count("overdue") || filter === "overdue" ? [pill("overdue", "Quá hạn hồ sơ", true)] : []),
+    ...(filter === "has_visa" ? [pill("has_visa", "Đã có visa (tổng)")] : []),
+    ...[...FLOW, ...CLOSED].map((s) => pill(s, STATUS[s].short)),
   ];
+  const filtered = q !== "" || staff !== "" || sector !== "" || (view === "table" && filter !== "all");
+  const reset = () => {
+    setQuery("");
+    setStaff("");
+    setSector("");
+    setFilter("all");
+  };
 
   return (
     <>
@@ -93,56 +101,50 @@ function CustomerList() {
       </PageHeader>
 
       <div className="mb-3 flex flex-col gap-2 sm:flex-row">
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Tìm theo tên, mã, số Zalo, email…"
-          className={INPUT}
-        />
-        {manager && (
+        <SearchInput value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tìm theo tên, mã, số Zalo, email…" />
+        <div className="flex gap-2">
+          {manager && (
+            <Select
+              value={staff}
+              onChange={(e) => setStaff(e.target.value)}
+              options={staffNames()}
+              placeholder="Tất cả nhân viên"
+              className="min-w-0 flex-1 sm:w-44 sm:flex-none"
+              aria-label="Nhân viên"
+            />
+          )}
           <Select
-            value={staff}
-            onChange={(e) => setStaff(e.target.value)}
-            options={staffNames()}
-            placeholder="Tất cả nhân viên"
-            className="w-full sm:w-44"
+            value={sector}
+            onChange={(e) => setSector(e.target.value)}
+            options={SECTORS}
+            placeholder="Tất cả lĩnh vực"
+            className="min-w-0 flex-1 sm:w-40 sm:flex-none"
+            aria-label="Lĩnh vực"
           />
-        )}
-        <Select
-          value={sector}
-          onChange={(e) => setSector(e.target.value)}
-          options={SECTORS}
-          placeholder="Tất cả lĩnh vực"
-          className="w-full sm:w-40"
-        />
+        </div>
       </div>
 
-      {view === "table" && (
-        <div className="-mx-4 mb-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-          {pills.map((p) => (
-            <button
-              key={p.value}
-              type="button"
-              onClick={() => setFilter(p.value)}
-              aria-pressed={filter === p.value}
-              className={cx(
-                "rounded-full px-3 py-1.5 text-sm font-medium whitespace-nowrap ring-1 ring-inset transition-colors",
-                filter === p.value
-                  ? "bg-slate-900 text-white ring-slate-900"
-                  : p.value === "overdue"
-                    ? "bg-white text-rose-700 ring-rose-200 hover:bg-rose-50"
-                    : "bg-white text-slate-600 ring-slate-200 hover:bg-slate-50",
-              )}
-            >
-              {p.label} <span className="opacity-60">{count(p.value)}</span>
-            </button>
-          ))}
-        </div>
-      )}
+      {view === "table" && <Pills value={filter} onChange={setFilter} options={pills} />}
 
       {rows.length === 0 ? (
-        <Empty title="Không có khách hàng phù hợp">Thử bỏ bớt bộ lọc hoặc đổi từ khoá tìm kiếm.</Empty>
+        visible.length === 0 ? (
+          <Empty title="Chưa có khách hàng nào">
+            <LinkButton href="/khach-hang/moi" variant="primary" className="mt-3">
+              + Thêm khách hàng đầu tiên
+            </LinkButton>
+          </Empty>
+        ) : (
+          <Empty title="Không có khách hàng phù hợp">
+            Thử bỏ bớt bộ lọc hoặc đổi từ khoá tìm kiếm.
+            {filtered && (
+              <div>
+                <button type="button" onClick={reset} className="mt-2 font-medium text-brand-700 hover:underline">
+                  Xoá bộ lọc
+                </button>
+              </div>
+            )}
+          </Empty>
+        )
       ) : view === "table" ? (
         <>
           <Card className="hidden overflow-hidden md:block">

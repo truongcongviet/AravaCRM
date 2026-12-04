@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { Button, Field, INPUT } from "./ui";
@@ -23,6 +24,7 @@ async function signIn(identifier: string, password: string): Promise<boolean> {
 export default function Login() {
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
+  const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -42,9 +44,12 @@ export default function Login() {
   return (
     <div className="flex min-h-dvh items-center justify-center px-4">
       <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-2xl bg-white p-6 ring-1 ring-slate-200">
-        <div>
-          <div className="text-xl font-semibold tracking-tight text-emerald-700">ARAVA</div>
-          <p className="text-sm text-slate-500">Quản lý khách hàng chương trình Đan Mạch</p>
+        <div className="flex items-center gap-3">
+          <Image src="/logo.png" alt="" width={48} height={48} priority />
+          <div>
+            <div className="text-xl font-semibold leading-tight tracking-tight text-slate-900">ARAVA</div>
+            <p className="text-sm text-slate-500">Quản lý khách hàng chương trình Đan Mạch</p>
+          </div>
         </div>
         <Field label="Email hoặc số điện thoại">
           <input
@@ -53,17 +58,28 @@ export default function Login() {
             autoComplete="username"
             autoCapitalize="none"
             autoFocus
+            placeholder="ten@email.com hoặc 09xx xxx xxx"
             className={INPUT}
           />
         </Field>
         <Field label="Mật khẩu">
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="current-password"
-            className={INPUT}
-          />
+          <div className="relative">
+            <input
+              type={visible ? "text" : "password"}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="current-password"
+              className={`${INPUT} pr-14`}
+            />
+            <button
+              type="button"
+              onClick={() => setVisible((v) => !v)}
+              aria-pressed={visible}
+              className="absolute inset-y-0 right-0 px-3 text-xs font-medium text-slate-500 hover:text-slate-800"
+            >
+              {visible ? "Ẩn" : "Hiện"}
+            </button>
+          </div>
         </Field>
         {error && (
           <p role="alert" className="text-sm text-rose-600">

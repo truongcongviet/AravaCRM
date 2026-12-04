@@ -4,6 +4,21 @@
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
+/* Brand red, taken from the ARAVA logo (600 is the logo's own colour).
+   Used for buttons, links and the current page; green stays for "done" and "paid". */
+@theme {
+  --color-brand-50: #fdf3f3;
+  --color-brand-100: #fbe5e6;
+  --color-brand-200: #f6cdd0;
+  --color-brand-300: #eea5aa;
+  --color-brand-400: #e2707a;
+  --color-brand-500: #d0404c;
+  --color-brand-600: #ba121e;
+  --color-brand-700: #9b0f19;
+  --color-brand-800: #800f17;
+  --color-brand-900: #6b1218;
+}
+
 body {
   background: #f5f6f8;
   color: #0f172a;

@@ -6,7 +6,7 @@ import { fmt, todayISO } from "@/lib/dates";
 import { careSchedule, nextCare } from "@/lib/logic";
 import { actions, useDb } from "@/lib/store";
 import type { Customer } from "@/lib/types";
-import { Button, Field, INPUT, Modal, Select } from "./ui";
+import { Button, Field, INPUT, Modal, Select, toast } from "./ui";
 
 const EXTRA = "extra";
 
@@ -34,6 +34,7 @@ export default function CareDialog({ customer, session, onClose }: { customer: C
       staff: db?.currentStaff ?? customer.staff,
       session: slot === EXTRA ? null : Number(slot),
     });
+    toast(slot === EXTRA ? "Đã lưu lần trao đổi" : `Đã ghi nhận chăm sóc lần ${slot}`);
     onClose();
   };
 
