@@ -5,7 +5,7 @@ import { todayISO } from "@/lib/dates";
 import { money, remainingOf } from "@/lib/logic";
 import { actions } from "@/lib/store";
 import type { Customer, Payment } from "@/lib/types";
-import { Button, Field, INPUT, Modal } from "./ui";
+import { Button, Field, INPUT, Modal, toast } from "./ui";
 
 // digits only, capped well above any real fee
 const digits = (s: string) => s.replace(/\D/g, "").slice(0, 12);
@@ -34,6 +34,7 @@ export default function PaymentDialog({ customer, payment, onClose }: { customer
     const data = { date, amount: value, invoiceNo: invoiceNo.trim(), invoiceDate: invoiceNo.trim() ? invoiceDate : "", note: note.trim() };
     if (payment) actions.updatePayment(customer.id, payment.id, data);
     else actions.addPayment(customer.id, data);
+    toast(payment ? "Đã lưu đợt thanh toán" : `Đã ghi nhận ${money(value)}`);
     onClose();
   };
 

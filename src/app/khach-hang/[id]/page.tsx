@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import AlertRow from "@/components/AlertRow";
 import CareDialog from "@/components/CareDialog";
 import PaymentTab from "@/components/PaymentTab";
 import StatusDialog from "@/components/StatusDialog";
-import { Button, Card, Empty, INPUT, LinkButton, Loading, NoAccess, Segmented, Select, StatusBadge, cx } from "@/components/ui";
+import { Button, Card, Confirm, Empty, INPUT, LinkButton, Loading, NoAccess, Segmented, Select, StatusBadge, Tabs, cx, toast } from "@/components/ui";
 import { FARM_TYPES, FIELD_LABEL, FLOW, SSTF_TASKS, STATUS, TASK_STATUS } from "@/lib/catalog";
 import { staffNames } from "@/lib/staff";
 import { diffDays, fmt, todayISO } from "@/lib/dates";
@@ -42,13 +42,18 @@ function Stepper({ c }: { c: Customer }) {
   const closed = isClosed(c);
   const end = visaEnd(c);
   const dates = [c.programDate, c.farmSearchDate, c.farmDate, c.visaStartDate, c.departureDate, end];
+  // on a phone only a few steps fit: start with the current one in view
+  const currentRef = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    currentRef.current?.scrollIntoView({ inline: "center", block: "nearest" });
+  }, [step]);
   return (
-    <ol className="flex overflow-x-auto">
+    <ol className="flex overflow-x-auto" aria-label={`Giai đoạn ${step + 1} trên ${FLOW.length}`}>
       {FLOW.map((s, i) => {
         const done = i < step || (i === step && c.status === "finished");
         const current = i === step && !done;
         return (
-          <li key={s} className="relative min-w-28 flex-1 px-1 text-center">
+          <li key={s} ref={i === step ? currentRef : undefined} aria-current={current ? "step" : undefined} className="relative min-w-28 flex-1 px-1 text-center">
             {i > 0 && (
               <span
                 className={cx("absolute right-1/2 top-3 h-0.5 w-full -translate-y-1/2", i <= step ? "bg-emerald-500" : "bg-slate-200")}
@@ -57,7 +62,7 @@ function Stepper({ c }: { c: Customer }) {
             )}
             <span
               className={cx(
-                "relative mx-auto flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold",
+                "relative z-10 mx-auto flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold",
                 done && "bg-emerald-500 text-white",
                 current && (closed ? "bg-rose-500 text-white" : "bg-white text-emerald-700 ring-2 ring-emerald-500"),
                 !done && !current && "bg-white text-slate-400 ring-1 ring-slate-300",
@@ -65,7 +70,7 @@ function Stepper({ c }: { c: Customer }) {
             >
               {done ? "✓" : i + 1}
             </span>
-            <div className={cx("mt-1.5 text-xs font-medium", current ? "text-slate-900" : done ? "text-slate-700" : "text-slate-400")}>
+            <div className={cx("mt-1.5 text-xs", current ? "font-semibold text-slate-900" : done ? "font-medium text-slate-700" : "font-medium text-slate-400")}>
               {STATUS[s].short}
             </div>
             <div className="text-xs text-slate-500">
@@ -82,9 +87,9 @@ function Rows({ c, keys, extra }: { c: Customer; keys: StrKey[]; extra?: Partial
   return (
     <dl className="divide-y divide-slate-100">
       {keys.map((k) => (
-        <div key={k} className="flex justify-between gap-4 py-2 text-sm">
+        <div key={k} className="flex justify-between gap-4 py-2 text-sm sm:grid sm:grid-cols-[13rem_minmax(0,1fr)]">
           <dt className="shrink-0 text-slate-500">{FIELD_LABEL[k]}</dt>
-          <dd className="text-right text-slate-900">
+          <dd className="break-words text-right font-medium text-slate-900 sm:text-left">
             {String(c[k]) ? k.endsWith("Date") || k === "dob" ? fmt(c[k]) : c[k] : <span className="text-slate-300">—</span>}
             {extra?.[k]}
           </dd>
@@ -105,7 +110,7 @@ function InfoTab({ c }: { c: Customer }) {
   if (step >= 4) program.push("departureDate");
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid items-start gap-4 lg:grid-cols-2">
       <Card className="p-5">
         <h3 className="mb-1 text-sm font-semibold text-slate-900">Chương trình</h3>
         <Rows
@@ -148,12 +153,13 @@ function InfoTab({ c }: { c: Customer }) {
 }
 
 function CareTab({ c, today, editable, onLog }: { c: Customer; today: string; editable: boolean; onLog: (session?: number) => void }) {
+  const [removing, setRemoving] = useState<string | null>(null);
   const stopped = careStopped(c);
   const logs = [...c.careLogs].sort((a, b) => b.date.localeCompare(a.date));
   const waitingFor: Record<number, string> = { 4: "Chờ ngày ký hợp đồng", 5: "Chờ ngày xuất cảnh" };
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid items-start gap-4 lg:grid-cols-2">
       <Card className="p-5">
         <h3 className="text-sm font-semibold text-slate-900">Lịch 5 lần chăm sóc</h3>
         <p className="mt-0.5 text-xs text-slate-500">
@@ -218,7 +224,7 @@ function CareTab({ c, today, editable, onLog }: { c: Customer; today: string; ed
                   {editable && (
                     <button
                       type="button"
-                      onClick={() => window.confirm("Xoá lần trao đổi này?") && actions.removeCareLog(c.id, l.id)}
+                      onClick={() => setRemoving(l.id)}
                       className="ml-auto text-slate-400 hover:text-rose-600"
                     >
                       Xoá
@@ -231,6 +237,19 @@ function CareTab({ c, today, editable, onLog }: { c: Customer; today: string; ed
           </ul>
         )}
       </Card>
+      {removing && (
+        <Confirm
+          title="Xoá lần trao đổi này?"
+          confirmLabel="Xoá"
+          onConfirm={() => {
+            actions.removeCareLog(c.id, removing);
+            toast("Đã xoá lần trao đổi");
+          }}
+          onClose={() => setRemoving(null)}
+        >
+          Nội dung đã ghi sẽ mất và không khôi phục được. Nếu đây là một lần chăm sóc theo lịch, lần đó sẽ trở lại trạng thái chưa làm.
+        </Confirm>
+      )}
     </div>
   );
 }
@@ -240,7 +259,7 @@ function SstfTab({ c, today, editable, me }: { c: Customer; today: string; edita
   const statusOptions = (Object.keys(TASK_STATUS) as TaskStatus[]).map((v) => ({ value: v, label: TASK_STATUS[v] }));
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid items-start gap-4 lg:grid-cols-2">
       <Card className="p-5">
         <h3 className="text-sm font-semibold text-slate-900">3 việc cần làm khi khách chờ trang trại</h3>
         <p className="mt-0.5 text-xs text-slate-500">
@@ -360,6 +379,7 @@ function CustomerDetail() {
   const [moveTo, setMoveTo] = useState<Status | null>(null);
   const [care, setCare] = useState<{ session?: number } | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   if (!db) return <Loading />;
   const c = db.customers.find((x) => x.id === id);
@@ -390,10 +410,10 @@ function CustomerDetail() {
   const phone = c.zalo.replace(/\D/g, "");
   const hasSstf = stepOf(c) >= 1;
 
-  const tabs: { value: Tab; label: string }[] = [
+  const tabs: { value: Tab; label: string; badge?: string }[] = [
     { value: "info", label: "Thông tin" },
-    { value: "care", label: `Chăm sóc ${careDoneCount(c)}/5` },
-    ...(hasSstf ? [{ value: "sstf" as Tab, label: `Task SSTF ${sstfDoneCount(c)}/3` }] : []),
+    { value: "care", label: "Chăm sóc", badge: `${careDoneCount(c)}/5` },
+    ...(hasSstf ? [{ value: "sstf" as Tab, label: "Task SSTF", badge: `${sstfDoneCount(c)}/3` }] : []),
     ...(showPayment ? [{ value: "payment" as Tab, label: "Thanh toán" }] : []),
     { value: "history", label: "Lịch sử" },
   ];
@@ -408,12 +428,7 @@ function CustomerDetail() {
           {
             label: "Xoá hồ sơ",
             danger: true,
-            run: () => {
-              if (window.confirm(`Xoá hẳn hồ sơ của ${c.name}? Không thể khôi phục.`)) {
-                actions.removeCustomer(c.id);
-                router.push("/khach-hang");
-              }
-            },
+            run: () => setDeleting(true),
           },
         ]
       : []),
@@ -470,11 +485,13 @@ function CustomerDetail() {
           <span className="rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-600">Chỉ xem – bạn cập nhật được task giao cho mình</span>
         )}
         {editable && (
-          <div className="flex flex-wrap items-center gap-2">
-            <LinkButton href={`/khach-hang/${c.id}/sua`}>Sửa thông tin</LinkButton>
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <LinkButton href={`/khach-hang/${c.id}/sua`} className="flex-1 sm:flex-none">
+              Sửa thông tin
+            </LinkButton>
             {menu.length > 0 && (
-              <div className="relative">
-                <Button onClick={() => setMenuOpen((v) => !v)} aria-expanded={menuOpen}>
+              <div className="relative flex-1 sm:flex-none">
+                <Button onClick={() => setMenuOpen((v) => !v)} aria-expanded={menuOpen} className="w-full">
                   Khác ▾
                 </Button>
                 {menuOpen && (
@@ -504,12 +521,12 @@ function CustomerDetail() {
               </div>
             )}
             {next && (
-              <Button variant="primary" onClick={() => setMoveTo(next)}>
+              <Button variant="primary" onClick={() => setMoveTo(next)} className="order-first w-full sm:order-none sm:w-auto">
                 Chuyển sang: {STATUS[next].short} →
               </Button>
             )}
             {reopen && (
-              <Button variant="primary" onClick={() => setMoveTo(reopen)}>
+              <Button variant="primary" onClick={() => setMoveTo(reopen)} className="order-first w-full sm:order-none sm:w-auto">
                 Mở lại hồ sơ
               </Button>
             )}
@@ -526,10 +543,16 @@ function CustomerDetail() {
 
       <Card className="mb-4 px-2 py-4">
         <Stepper c={c} />
+        <p className="mt-2 px-2 text-center text-xs text-slate-400 sm:hidden">
+          Giai đoạn {stepOf(c) + 1}/{FLOW.length} · vuốt ngang để xem các giai đoạn khác
+        </p>
       </Card>
 
       {alerts.length > 0 && (
-        <Card className="mb-4">
+        <Card className="mb-4 overflow-hidden">
+          <h2 className="border-b border-slate-100 bg-slate-50 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            Việc cần làm với khách này · {alerts.length}
+          </h2>
           <ul className="divide-y divide-slate-100">
             {alerts.map((a) => (
               <AlertRow key={a.id} alert={a} showCustomer={false} onCare={(x) => setCare({ session: x.session })} onTab={setTab} />
@@ -538,9 +561,7 @@ function CustomerDetail() {
         </Card>
       )}
 
-      <div className="mb-4 overflow-x-auto">
-        <Segmented value={activeTab} onChange={setTab} options={tabs} />
-      </div>
+      <Tabs value={activeTab} onChange={setTab} options={tabs} />
 
       {activeTab === "info" && <InfoTab c={c} />}
       {activeTab === "care" && <CareTab c={c} today={today} editable={editable} onLog={(session) => setCare({ session })} />}
@@ -550,6 +571,21 @@ function CustomerDetail() {
 
       {moveTo && <StatusDialog customer={c} to={moveTo} onClose={() => setMoveTo(null)} />}
       {care && <CareDialog customer={c} session={care.session} onClose={() => setCare(null)} />}
+      {deleting && (
+        <Confirm
+          title={`Xoá hẳn hồ sơ của ${c.name}?`}
+          confirmLabel="Xoá hồ sơ"
+          onConfirm={() => {
+            actions.removeCustomer(c.id);
+            toast(`Đã xoá hồ sơ ${c.name}`);
+            router.push("/khach-hang");
+          }}
+          onClose={() => setDeleting(false)}
+        >
+          Toàn bộ nhật ký chăm sóc, task và thanh toán của khách này cũng bị xoá và không khôi phục được. Nếu khách chỉ ngừng tham gia, hãy
+          dùng «Huỷ hồ sơ» để giữ lại dữ liệu.
+        </Confirm>
+      )}
     </>
   );
 }

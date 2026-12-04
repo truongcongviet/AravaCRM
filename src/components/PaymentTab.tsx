@@ -19,7 +19,7 @@ import {
 import { actions } from "@/lib/store";
 import type { Collection, Customer, Payment } from "@/lib/types";
 import PaymentDialog from "./PaymentDialog";
-import { Button, Card, INPUT, Segmented, cx } from "./ui";
+import { Button, Card, Confirm, INPUT, Segmented, cx, toast } from "./ui";
 
 export function PayBadge({ c }: { c: Customer }) {
   const state = PAY_STATE[payState(c)];
@@ -32,6 +32,7 @@ export function PayBadge({ c }: { c: Customer }) {
 
 export default function PaymentTab({ c, today }: { c: Customer; today: string }) {
   const [dialog, setDialog] = useState<{ payment?: Payment } | null>(null);
+  const [removing, setRemoving] = useState<Payment | null>(null);
   const [copied, setCopied] = useState(false);
   const [feeDraft, setFeeDraft] = useState<string | null>(null);
 
@@ -101,7 +102,7 @@ export default function PaymentTab({ c, today }: { c: Customer; today: string })
                 <button
                   type="button"
                   onClick={() => setFeeDraft(String(fee || ""))}
-                  className="font-medium text-emerald-700 hover:underline"
+                  className="font-medium text-brand-700 hover:underline"
                 >
                   Sửa mức phí
                 </button>
@@ -215,13 +216,13 @@ export default function PaymentTab({ c, today }: { c: Customer; today: string })
                   <button
                     type="button"
                     onClick={() => setDialog({ payment: p })}
-                    className="ml-auto font-medium text-emerald-700 hover:underline"
+                    className="ml-auto font-medium text-brand-700 hover:underline"
                   >
                     {p.invoiceNo ? "Sửa" : "Thêm hoá đơn"}
                   </button>
                   <button
                     type="button"
-                    onClick={() => window.confirm(`Xoá đợt thanh toán ${money(p.amount)}?`) && actions.removePayment(c.id, p.id)}
+                    onClick={() => setRemoving(p)}
                     className="text-slate-400 hover:text-rose-600"
                   >
                     Xoá
@@ -234,6 +235,19 @@ export default function PaymentTab({ c, today }: { c: Customer; today: string })
       </Card>
 
       {dialog && <PaymentDialog customer={c} payment={dialog.payment} onClose={() => setDialog(null)} />}
+      {removing && (
+        <Confirm
+          title="Xoá đợt thanh toán?"
+          confirmLabel="Xoá"
+          onConfirm={() => {
+            actions.removePayment(c.id, removing.id);
+            toast("Đã xoá đợt thanh toán");
+          }}
+          onClose={() => setRemoving(null)}
+        >
+          Đợt <b className="text-slate-900">{money(removing.amount)}</b> ngày {fmt(removing.date)} sẽ bị xoá và không khôi phục được.
+        </Confirm>
+      )}
     </div>
   );
 }

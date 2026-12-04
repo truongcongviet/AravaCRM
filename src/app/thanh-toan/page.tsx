@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { PayBadge } from "@/components/PaymentTab";
-import { Card, Empty, INPUT, Loading, NoAccess, PageHeader, Select, cx } from "@/components/ui";
+import { Card, Empty, Loading, NoAccess, PageHeader, Pills, SearchInput, Select, cx } from "@/components/ui";
 import { SECTORS } from "@/lib/catalog";
 import { fmt, todayISO } from "@/lib/dates";
 import { feeOf, hasFee, isManager, isPaymentOverdue, money, paidOf, payState, paymentDue, remainingOf } from "@/lib/logic";
@@ -40,6 +40,7 @@ export default function PaymentsPage() {
   const [sector, setSector] = useState("");
   const [query, setQuery] = useState("");
   const [year, setYear] = useState(today.slice(0, 4));
+  const [allMonths, setAllMonths] = useState(false);
 
   if (!db) return <Loading />;
   if (!isManager(db.currentStaff)) return <NoAccess />;
@@ -62,12 +63,13 @@ export default function PaymentsPage() {
     // most overdue first, customers without a due date last
     .sort((a, b) => (paymentDue(a) || "9999").localeCompare(paymentDue(b) || "9999"));
 
-  const pills: { value: Filter; label: string }[] = [
-    { value: "open", label: "Chưa thu đủ" },
-    { value: "overdue", label: "Quá hạn" },
-    { value: "no_invoice", label: "Chưa xuất hoá đơn" },
-    { value: "paid", label: "Đã thu đủ" },
-    { value: "all", label: "Tất cả" },
+  const pill = (value: Filter, label: string, danger?: boolean) => ({ value, label, count: pool.filter(test[value]).length, danger });
+  const pills = [
+    pill("open", "Chưa thu đủ"),
+    pill("overdue", "Quá hạn", true),
+    pill("no_invoice", "Chưa xuất hoá đơn"),
+    pill("paid", "Đã thu đủ"),
+    pill("all", "Tất cả"),
   ];
 
   // collected: by the date money came in; expected: what is still owed, by due date
@@ -96,6 +98,9 @@ export default function PaymentsPage() {
     .sort()
     .reverse();
   const peak = Math.max(1, ...byMonth.map((r) => Math.max(r.collected, r.expected)));
+  // a year is mostly empty months: show the ones with money unless asked for all twelve
+  const busyMonths = byMonth.filter((r) => r.collected || r.expected);
+  const shownMonths = allMonths || busyMonths.length === 0 ? byMonth : busyMonths;
 
   return (
     <>
@@ -114,13 +119,7 @@ export default function PaymentsPage() {
       </div>
 
       <div className="mb-3 mt-6 flex flex-col gap-2 sm:flex-row">
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Tìm theo tên hoặc mã…"
-          className={INPUT}
-        />
+        <SearchInput value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tìm theo tên hoặc mã…" />
         <Select
           value={sector}
           onChange={(e) => setSector(e.target.value)}
@@ -129,22 +128,7 @@ export default function PaymentsPage() {
           className="w-full sm:w-40"
         />
       </div>
-      <div className="-mx-4 mb-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-        {pills.map((p) => (
-          <button
-            key={p.value}
-            type="button"
-            onClick={() => setFilter(p.value)}
-            aria-pressed={filter === p.value}
-            className={cx(
-              "rounded-full px-3 py-1.5 text-sm font-medium whitespace-nowrap ring-1 ring-inset transition-colors",
-              filter === p.value ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-600 ring-slate-200 hover:bg-slate-50",
-            )}
-          >
-            {p.label} <span className="opacity-60">{pool.filter(test[p.value]).length}</span>
-          </button>
-        ))}
-      </div>
+      <Pills value={filter} onChange={setFilter} options={pills} />
 
       {rows.length === 0 ? (
         <Empty title="Không có khách nào trong nhóm này" />
@@ -244,7 +228,7 @@ export default function PaymentsPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 tabular-nums">
-            {byMonth.map((r) => (
+            {shownMonths.map((r) => (
               <tr key={r.m} className={r.collected || r.expected ? "" : "text-slate-300"}>
                 <td className="px-4 py-2">Tháng {Number(r.m)}</td>
                 <td className="px-4 py-2 text-right">{r.collected ? money(r.collected) : "—"}</td>
@@ -266,6 +250,11 @@ export default function PaymentsPage() {
           </tbody>
         </table>
       </Card>
+      {busyMonths.length > 0 && busyMonths.length < 12 && (
+        <button type="button" onClick={() => setAllMonths((v) => !v)} className="mt-2 text-xs font-medium text-brand-700 hover:underline">
+          {allMonths ? "Chỉ hiện tháng có số liệu" : `Hiện cả 12 tháng (${12 - busyMonths.length} tháng chưa có số liệu)`}
+        </button>
+      )}
       {noDue.length > 0 && (
         <p className="mt-2 text-xs text-slate-500">
           Chưa tính vào bảng: {money(sum(noDue, remainingOf))} của {noDue.length} khách chưa có hạn thu (thiếu ngày xuất cảnh).

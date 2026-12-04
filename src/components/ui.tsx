@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { STATUS } from "@/lib/catalog";
 import type { AlertLevel } from "@/lib/logic";
 import type { Status } from "@/lib/types";
@@ -9,10 +9,10 @@ import type { Status } from "@/lib/types";
 export const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(" ");
 
 const BUTTON_BASE =
-  "inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-1 disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap";
+  "inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-1 disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap";
 
 const BUTTON_VARIANT = {
-  primary: "bg-emerald-600 text-white hover:bg-emerald-700",
+  primary: "bg-brand-600 text-white hover:bg-brand-700",
   secondary: "bg-white text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50",
   ghost: "text-slate-600 hover:bg-slate-100",
   danger: "bg-white text-rose-700 ring-1 ring-inset ring-rose-200 hover:bg-rose-50",
@@ -65,13 +65,13 @@ export function PageHeader({ title, subtitle, children }: { title: string; subti
         <h1 className="text-xl font-semibold text-slate-900 sm:text-2xl">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
       </div>
-      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+      {children && <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">{children}</div>}
     </div>
   );
 }
 
 export const INPUT =
-  "block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm text-slate-900 ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-emerald-500 focus:outline-none";
+  "block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm text-slate-900 ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-brand-500 focus:outline-none";
 
 export function Field({
   label,
@@ -149,6 +149,15 @@ export function Modal({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
+  // the page behind must not scroll while the dialog is open
+  useEffect(() => {
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, []);
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 sm:items-center sm:p-4"
@@ -160,12 +169,26 @@ export function Modal({
         aria-label={title}
         className="flex max-h-[92dvh] w-full flex-col rounded-t-2xl bg-white shadow-xl sm:max-w-lg sm:rounded-2xl"
       >
-        <div className="border-b border-slate-200 px-5 py-4">
-          <h2 className="text-base font-semibold text-slate-900">{title}</h2>
-          {subtitle && <p className="mt-0.5 text-sm text-slate-500">{subtitle}</p>}
+        <div className="flex items-start gap-3 border-b border-slate-200 px-5 py-4">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-base font-semibold text-slate-900">{title}</h2>
+            {subtitle && <p className="mt-0.5 text-sm text-slate-500">{subtitle}</p>}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Đóng"
+            className="-mr-2 -mt-1 rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-5 w-5" aria-hidden>
+              <path strokeLinecap="round" d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
         </div>
         <div className="space-y-4 overflow-y-auto px-5 py-4">{children}</div>
-        <div className="flex justify-end gap-2 border-t border-slate-200 px-5 py-3">{footer}</div>
+        <div className="flex gap-2 border-t border-slate-200 px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] *:flex-1 sm:justify-end sm:*:flex-none">
+          {footer}
+        </div>
       </div>
     </div>
   );
@@ -194,7 +217,200 @@ export function NoAccess({ children }: { children?: React.ReactNode }) {
 }
 
 export function Loading() {
-  return <div className="py-16 text-center text-sm text-slate-400">Đang tải…</div>;
+  return (
+    <div role="status" className="flex items-center justify-center gap-2 py-16 text-sm text-slate-400">
+      <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-brand-600" aria-hidden />
+      Đang tải…
+    </div>
+  );
+}
+
+// Asks before something that cannot be undone; replaces the browser's own confirm box.
+export function Confirm({
+  title,
+  children,
+  confirmLabel,
+  danger = true,
+  onConfirm,
+  onClose,
+}: {
+  title: string;
+  children?: React.ReactNode;
+  confirmLabel: string;
+  danger?: boolean;
+  onConfirm: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <Modal
+      title={title}
+      onClose={onClose}
+      footer={
+        <>
+          <Button onClick={onClose}>Không</Button>
+          <Button
+            variant={danger ? "danger" : "primary"}
+            onClick={() => {
+              onConfirm();
+              onClose();
+            }}
+          >
+            {confirmLabel}
+          </Button>
+        </>
+      }
+    >
+      <div className="text-sm text-slate-600">{children}</div>
+    </Modal>
+  );
+}
+
+// Short confirmation after a save. Call toast() anywhere; <Toaster /> shows it.
+let toastState: { id: number; text: string } | null = null;
+let toastTimer: ReturnType<typeof setTimeout> | undefined;
+const toastListeners = new Set<() => void>();
+const setToast = (next: typeof toastState) => {
+  toastState = next;
+  toastListeners.forEach((l) => l());
+};
+
+export function toast(text: string) {
+  clearTimeout(toastTimer);
+  setToast({ id: Date.now(), text });
+  toastTimer = setTimeout(() => setToast(null), 3000);
+}
+
+export function Toaster() {
+  const current = useSyncExternalStore(
+    (listener) => {
+      toastListeners.add(listener);
+      return () => toastListeners.delete(listener);
+    },
+    () => toastState,
+    () => null,
+  );
+  return (
+    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-20 z-[60] flex justify-center px-4 lg:bottom-6">
+      {current && (
+        <div key={current.id} className="flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-sm font-medium text-white shadow-lg">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} className="h-4 w-4 text-emerald-400" aria-hidden>
+            <path strokeLinecap="round" strokeLinejoin="round" d="m5 12.5 4.5 4.5L19 7.5" />
+          </svg>
+          {current.text}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function SearchInput({ className, ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <div className={cx("relative w-full", className)}>
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.8}
+        className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+        aria-hidden
+      >
+        <path strokeLinecap="round" d="m20 20-3.5-3.5M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z" />
+      </svg>
+      <input type="search" {...props} className={cx(INPUT, "pl-9")} />
+    </div>
+  );
+}
+
+// Filter pills with a count each; groups that are empty step back visually.
+export function Pills<T extends string>({
+  value,
+  onChange,
+  options,
+}: {
+  value: T;
+  onChange: (v: T) => void;
+  options: { value: T; label: string; count: number; danger?: boolean }[];
+}) {
+  return (
+    <div className="-mx-4 mb-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          onClick={() => onChange(o.value)}
+          aria-pressed={value === o.value}
+          className={cx(
+            "rounded-full px-3 py-1.5 text-sm font-medium whitespace-nowrap ring-1 ring-inset transition-colors",
+            value === o.value
+              ? "bg-slate-900 text-white ring-slate-900"
+              : o.danger && o.count > 0
+                ? "bg-white text-rose-700 ring-rose-200 hover:bg-rose-50"
+                : o.count === 0
+                  ? "bg-transparent text-slate-400 ring-slate-200 hover:bg-white"
+                  : "bg-white text-slate-700 ring-slate-200 hover:bg-slate-50",
+          )}
+        >
+          {o.label} <span className="tabular-nums opacity-60">{o.count}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// Page-level tabs; scroll sideways on a phone.
+export function Tabs<T extends string>({
+  value,
+  onChange,
+  options,
+}: {
+  value: T;
+  onChange: (v: T) => void;
+  options: { value: T; label: React.ReactNode; badge?: React.ReactNode }[];
+}) {
+  return (
+    <div role="tablist" className="-mx-4 mb-4 flex gap-1 overflow-x-auto border-b border-slate-200 px-4 sm:mx-0 sm:px-0">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          role="tab"
+          aria-selected={value === o.value}
+          onClick={() => onChange(o.value)}
+          className={cx(
+            "-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm font-medium whitespace-nowrap transition-colors",
+            value === o.value ? "border-brand-600 text-brand-800" : "border-transparent text-slate-500 hover:text-slate-900",
+          )}
+        >
+          {o.label}
+          {o.badge !== undefined && (
+            <span
+              className={cx(
+                "rounded-full px-1.5 py-0.5 text-xs leading-none tabular-nums",
+                value === o.value ? "bg-brand-100 text-brand-800" : "bg-slate-100 text-slate-600",
+              )}
+            >
+              {o.badge}
+            </span>
+          )}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// Round badge with a person's initial, e.g. in the account corner.
+export function Avatar({ name, className }: { name: string; className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cx(
+        "flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-800",
+        className,
+      )}
+    >
+      {name.trim().charAt(0).toUpperCase()}
+    </span>
+  );
 }
 
 export function Segmented<T extends string>({

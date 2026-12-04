@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -8,7 +9,7 @@ import { allAlerts, isManager, visibleCustomers } from "@/lib/logic";
 import { actions, useAuth, useDb } from "@/lib/store";
 import Login from "./Login";
 import PasswordDialog from "./PasswordDialog";
-import { Button, Loading, cx } from "./ui";
+import { Avatar, Button, Loading, Toaster, cx } from "./ui";
 
 const ICON = {
   today: "M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
@@ -43,6 +44,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const { phase, error } = useAuth();
   const db = useDb();
   const [changingPassword, setChangingPassword] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
   if (phase === "signed_out") return <Login />;
@@ -71,10 +73,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh">
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">
-        <div className="px-5 py-5">
-          <div className="text-lg font-semibold tracking-tight text-emerald-700">ARAVA</div>
-          <div className="text-xs text-slate-500">Chương trình Đan Mạch</div>
-        </div>
+        <Link href="/" className="flex items-center gap-3 px-5 py-5">
+          <Image src="/logo.png" alt="" width={40} height={40} priority />
+          <div>
+            <div className="text-lg font-semibold leading-tight tracking-tight text-slate-900">ARAVA</div>
+            <div className="text-xs text-slate-500">Chương trình Đan Mạch</div>
+          </div>
+        </Link>
         <nav className="flex-1 space-y-1 px-3">
           {nav.map((item) => (
             <Link
@@ -83,7 +88,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               aria-current={isActive(item.href) ? "page" : undefined}
               className={cx(
                 "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium",
-                isActive(item.href) ? "bg-emerald-50 text-emerald-800" : "text-slate-600 hover:bg-slate-100",
+                isActive(item.href) ? "bg-brand-50 text-brand-800" : "text-slate-600 hover:bg-slate-100",
               )}
             >
               <Icon d={item.icon} />
@@ -94,14 +99,27 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             </Link>
           ))}
         </nav>
-        <div className="border-t border-slate-200 p-4">
-          <div className="text-sm font-medium text-slate-900">{db.currentStaff}</div>
-          <div className="text-xs text-slate-500">{manager ? "Quản lý" : "Nhân viên"}</div>
-          <div className="mt-2 flex gap-3 text-xs">
-            <button type="button" onClick={() => setChangingPassword(true)} className="text-slate-500 hover:text-slate-800">
+        <div className="border-t border-slate-200 p-3">
+          <div className="flex items-center gap-2.5 px-2 py-1">
+            <Avatar name={db.currentStaff} />
+            <div className="min-w-0">
+              <div className="truncate text-sm font-medium text-slate-900">{db.currentStaff}</div>
+              <div className="text-xs text-slate-500">{manager ? "Quản lý" : "Nhân viên"}</div>
+            </div>
+          </div>
+          <div className="mt-1 grid grid-cols-2 gap-1 text-xs font-medium">
+            <button
+              type="button"
+              onClick={() => setChangingPassword(true)}
+              className="rounded-md px-2 py-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+            >
               Đổi mật khẩu
             </button>
-            <button type="button" onClick={() => actions.signOut()} className="text-slate-500 hover:text-slate-800">
+            <button
+              type="button"
+              onClick={() => actions.signOut()}
+              className="rounded-md px-2 py-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+            >
               Đăng xuất
             </button>
           </div>
@@ -110,14 +128,49 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 lg:hidden">
-          <div className="text-base font-semibold text-emerald-700">ARAVA</div>
-          <div className="flex items-center gap-3 text-sm">
-            <button type="button" onClick={() => setChangingPassword(true)} className="font-medium text-slate-700">
+          <Link href="/" className="flex items-center gap-2 text-base font-semibold text-slate-900">
+            <Image src="/logo.png" alt="" width={28} height={28} priority />
+            ARAVA
+          </Link>
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setAccountOpen((v) => !v)}
+              aria-expanded={accountOpen}
+              aria-label="Tài khoản"
+              className="flex items-center gap-2 rounded-full py-0.5 pl-0.5 pr-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+            >
+              <Avatar name={db.currentStaff} className="h-7 w-7 text-xs" />
               {db.currentStaff}
+              <span className="text-xs text-slate-400" aria-hidden>
+                ▾
+              </span>
             </button>
-            <button type="button" onClick={() => actions.signOut()} className="text-slate-500">
-              Đăng xuất
-            </button>
+            {accountOpen && (
+              <>
+                <div className="fixed inset-0 z-10" onClick={() => setAccountOpen(false)} />
+                <div className="absolute right-0 z-20 mt-1 w-48 rounded-lg bg-white py-1 shadow-lg ring-1 ring-slate-200">
+                  <div className="border-b border-slate-100 px-3 py-2 text-xs text-slate-500">{manager ? "Quản lý" : "Nhân viên"}</div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAccountOpen(false);
+                      setChangingPassword(true);
+                    }}
+                    className="block w-full px-3 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50"
+                  >
+                    Đổi mật khẩu
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => actions.signOut()}
+                    className="block w-full px-3 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50"
+                  >
+                    Đăng xuất
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </header>
         {error && (
@@ -131,7 +184,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-5 sm:px-6 lg:pb-10 lg:pt-8">{children}</main>
       </div>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-slate-200 bg-white lg:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
         {nav.map((item) => (
           <Link
             key={item.href}
@@ -139,7 +192,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             aria-current={isActive(item.href) ? "page" : undefined}
             className={cx(
               "relative flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium",
-              isActive(item.href) ? "text-emerald-700" : "text-slate-500",
+              isActive(item.href) ? "text-brand-700" : "text-slate-500",
             )}
           >
             <Icon d={item.icon} />
@@ -154,6 +207,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </nav>
 
       {changingPassword && <PasswordDialog onClose={() => setChangingPassword(false)} />}
+      <Toaster />
     </div>
   );
 }

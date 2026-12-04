@@ -7,7 +7,7 @@ import { chronologyErrors, fieldsForMove, visaEnd } from "@/lib/logic";
 import { actions } from "@/lib/store";
 import type { Customer, Status, StrKey } from "@/lib/types";
 import CustomerField from "./CustomerField";
-import { Button, Field, INPUT, Modal } from "./ui";
+import { Button, Field, INPUT, Modal, toast } from "./ui";
 
 // The date that marks the moment a customer enters each status.
 const ENTRY_DATE: Partial<Record<Status, StrKey>> = {
@@ -52,6 +52,7 @@ export default function StatusDialog({ customer, to, onClose }: { customer: Cust
     }
     const patch = Object.fromEntries(fields.map((k) => [k, draft[k]])) as Partial<Customer>;
     actions.changeStatus(customer.id, to, patch, note.trim());
+    toast(`Đã chuyển sang «${STATUS[to].short}»`);
     onClose();
   };
 

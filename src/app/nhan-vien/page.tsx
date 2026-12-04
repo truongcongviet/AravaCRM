@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Card, Field, INPUT, Loading, Modal, NoAccess, PageHeader, Select, cx } from "@/components/ui";
+import { Avatar, Button, Card, Confirm, Field, INPUT, Loading, Modal, NoAccess, PageHeader, Select, cx, toast } from "@/components/ui";
 import { isManager } from "@/lib/logic";
 import { actions, useDb } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
@@ -41,6 +41,7 @@ function StaffDialog({ member, onClose }: { member: Staff | null; onClose: () =>
     setBusy(false);
     if (failed) return setError(failed);
     await actions.reload();
+    toast(member ? "Đã lưu tài khoản" : `Đã tạo tài khoản cho ${name.trim()}`);
     onClose();
   };
 
@@ -101,16 +102,16 @@ export default function StaffPage() {
   const db = useDb();
   const [dialog, setDialog] = useState<{ member: Staff | null } | null>(null);
   const [error, setError] = useState("");
+  const [locking, setLocking] = useState<Staff | null>(null);
 
   if (!db) return <Loading />;
   if (!isManager(db.currentStaff)) return <NoAccess />;
 
-  const toggle = async (member: Staff) => {
-    const lock = member.active;
-    if (lock && !window.confirm(`Khoá tài khoản của ${member.name}? Người này sẽ không đăng nhập được nữa; dữ liệu cũ vẫn giữ nguyên.`))
-      return;
-    setError(await send("PATCH", { id: member.id, active: !lock }));
+  const setActive = async (member: Staff, active: boolean) => {
+    const failed = await send("PATCH", { id: member.id, active });
+    setError(failed);
     await actions.reload();
+    if (!failed) toast(active ? `Đã mở khoá ${member.name}` : `Đã khoá ${member.name}`);
   };
 
   return (
@@ -130,7 +131,8 @@ export default function StaffPage() {
       <Card>
         <ul className="divide-y divide-slate-100">
           {db.staff.map((s) => (
-            <li key={s.id} className={cx("flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3", !s.active && "opacity-60")}>
+            <li key={s.id} className={cx("flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3", !s.active && "opacity-60")}>
+              <Avatar name={s.name} className={s.role === "manager" ? undefined : "bg-slate-100 text-slate-600"} />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium text-slate-900">{s.name}</span>
@@ -138,7 +140,7 @@ export default function StaffPage() {
                     className={cx(
                       "rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset",
                       s.role === "manager"
-                        ? "bg-emerald-50 text-emerald-800 ring-emerald-200"
+                        ? "bg-brand-50 text-brand-800 ring-brand-200"
                         : "bg-slate-50 text-slate-700 ring-slate-200",
                     )}
                   >
@@ -159,7 +161,7 @@ export default function StaffPage() {
               <div className="flex gap-2">
                 <Button onClick={() => setDialog({ member: s })}>Sửa</Button>
                 {s.name !== db.currentStaff && (
-                  <Button variant={s.active ? "danger" : "secondary"} onClick={() => toggle(s)}>
+                  <Button variant={s.active ? "danger" : "secondary"} onClick={() => (s.active ? setLocking(s) : setActive(s, true))}>
                     {s.active ? "Khoá" : "Mở khoá"}
                   </Button>
                 )}
@@ -170,6 +172,16 @@ export default function StaffPage() {
       </Card>
 
       {dialog && <StaffDialog member={dialog.member} onClose={() => setDialog(null)} />}
+      {locking && (
+        <Confirm
+          title={`Khoá tài khoản của ${locking.name}?`}
+          confirmLabel="Khoá tài khoản"
+          onConfirm={() => setActive(locking, false)}
+          onClose={() => setLocking(null)}
+        >
+          Người này sẽ không đăng nhập được nữa. Dữ liệu cũ vẫn giữ nguyên và bạn mở khoá lại được bất cứ lúc nào.
+        </Confirm>
+      )}
     </>
   );
 }
