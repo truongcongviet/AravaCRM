@@ -3,6 +3,9 @@ import type { Collection, Sector, Status, StrKey, TaskStatus } from "./types";
 // SSTF tasks go to this person by default; when no such account exists they
 // go to the staff member in charge of the customer.
 export const DEFAULT_SSTF_ASSIGNEE = "Nhựt";
+// What each account role is called on screen.
+export const ROLE_LABEL = { manager: "Admin", staff: "Nhân viên" } as const;
+
 export const SECTORS: Sector[] = ["Chăn nuôi", "Trồng trọt"];
 export const GENDERS = ["Nam", "Nữ"];
 export const SOURCES = ["Giới thiệu", "FB", "Tiktok", "Youtube", "Nhóm tư vấn online"];

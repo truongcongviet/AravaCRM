@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useSyncExternalStore } from "react";
-import { STATUS } from "@/lib/catalog";
+import { ROLE_LABEL, STATUS } from "@/lib/catalog";
 import type { AlertLevel } from "@/lib/logic";
 import type { Status } from "@/lib/types";
 
@@ -206,7 +206,7 @@ export function Empty({ title, children }: { title: string; children?: React.Rea
 export function NoAccess({ children }: { children?: React.ReactNode }) {
   return (
     <Empty title="Bạn không có quyền xem trang này">
-      {children ?? "Trang này chỉ dành cho quản lý."}
+      {children ?? "Trang này chỉ dành cho admin."}
       <div>
         <LinkButton href="/" className="mt-3">
           Về Việc hôm nay
@@ -401,17 +401,59 @@ export function Tabs<T extends string>({
   );
 }
 
-// Round badge with a person's initial, e.g. in the account corner.
-export function Avatar({ name, className }: { name: string; className?: string }) {
+type Role = keyof typeof ROLE_LABEL;
+
+// 16px solid icons: a shield for admins, a person for staff.
+const ROLE_ICON: Record<Role, string> = {
+  manager:
+    "M8.5 1.709a.75.75 0 0 0-1 0 8.963 8.963 0 0 1-4.84 2.217.75.75 0 0 0-.654.72 10.499 10.499 0 0 0 5.647 9.672.75.75 0 0 0 .694-.001 10.499 10.499 0 0 0 5.647-9.672.75.75 0 0 0-.654-.719A8.963 8.963 0 0 1 8.5 1.71Zm2.34 5.504a.75.75 0 0 0-1.18-.926L7.394 9.17l-1.156-.99a.75.75 0 1 0-.976 1.138l1.75 1.5a.75.75 0 0 0 1.078-.106l2.75-3.5Z",
+  staff:
+    "M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM12.735 14c.618 0 1.093-.561.872-1.139a6.002 6.002 0 0 0-11.215 0c-.22.578.254 1.139.872 1.139h9.47Z",
+};
+
+function RoleIcon({ role, className }: { role: Role; className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="currentColor" className={className} aria-hidden>
+      <path fillRule="evenodd" clipRule="evenodd" d={ROLE_ICON[role]} />
+    </svg>
+  );
+}
+
+// A person's initial. The role decides the look so an admin is recognisable
+// at a glance: solid brand colour with a gold shield, against plain grey for staff.
+export function Avatar({ name, role, className }: { name: string; role: Role; className?: string }) {
+  const admin = role === "manager";
+  return (
+    <span aria-hidden className={cx("relative flex h-8 w-8 shrink-0 text-sm", className)}>
+      <span
+        className={cx(
+          "flex h-full w-full items-center justify-center rounded-full font-semibold",
+          admin ? "bg-brand-600 text-white ring-2 ring-amber-400" : "bg-slate-200 text-slate-700",
+        )}
+      >
+        {name.trim().charAt(0).toUpperCase()}
+      </span>
+      {admin && (
+        <span className="absolute -bottom-1 -right-1 flex h-[52%] w-[52%] items-center justify-center rounded-full bg-amber-400 text-white ring-2 ring-white">
+          <RoleIcon role="manager" className="h-[78%] w-[78%]" />
+        </span>
+      )}
+    </span>
+  );
+}
+
+// The role as a labelled pill, used wherever an account is shown.
+export function RoleBadge({ role, className }: { role: Role; className?: string }) {
   return (
     <span
-      aria-hidden
       className={cx(
-        "flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-800",
+        "inline-flex items-center gap-1 rounded-full py-0.5 pl-1.5 pr-2 text-xs font-semibold whitespace-nowrap",
+        role === "manager" ? "bg-brand-600 text-white" : "bg-slate-100 text-slate-700 ring-1 ring-inset ring-slate-200",
         className,
       )}
     >
-      {name.trim().charAt(0).toUpperCase()}
+      <RoleIcon role={role} className="h-3.5 w-3.5" />
+      {ROLE_LABEL[role]}
     </span>
   );
 }
