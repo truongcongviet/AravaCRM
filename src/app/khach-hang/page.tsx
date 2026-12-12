@@ -3,8 +3,21 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { Card, Empty, LEVEL_STYLE, LinkButton, Loading, PageHeader, Pills, SearchInput, Segmented, Select, StatusBadge, cx } from "@/components/ui";
-import { CLOSED, FLOW, SECTORS, STATUS } from "@/lib/catalog";
+import {
+  Card,
+  Empty,
+  LEVEL_STYLE,
+  LinkButton,
+  Loading,
+  PageHeader,
+  Pills,
+  SearchInput,
+  Segmented,
+  Select,
+  StatusBadge,
+  cx,
+} from "@/components/ui";
+import { CARE_SESSIONS, CLOSED, FLOW, SECTORS, STATUS } from "@/lib/catalog";
 import { staffNames } from "@/lib/staff";
 import { todayISO } from "@/lib/dates";
 import {
@@ -181,7 +194,7 @@ function CustomerList() {
                     </td>
                     <td className="px-4 py-3 text-slate-700">{c.staff}</td>
                     <td className="px-4 py-3 text-right tabular-nums text-slate-700">
-                      {careStopped(c) && careDoneCount(c) < 5 ? "—" : `${careDoneCount(c)}/5`}
+                      {careStopped(c) && careDoneCount(c) < CARE_SESSIONS.length ? "—" : `${careDoneCount(c)}/${CARE_SESSIONS.length}`}
                     </td>
                   </tr>
                 ))}

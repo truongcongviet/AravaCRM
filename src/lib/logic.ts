@@ -2,6 +2,7 @@ import {
   CARE_SESSIONS,
   CLOSED,
   DEFAULT_SSTF_ASSIGNEE,
+  DIRECTOR,
   FEE_SCHEDULE,
   FIELD_LABEL,
   FLOW,
@@ -12,7 +13,7 @@ import {
   VISA_MONTHS,
 } from "./catalog";
 import { addDays, addMonths, diffDays, endOfMonth, fmt, fullYears } from "./dates";
-import { isManager, managerNames } from "./staff";
+import { denmarkCarer, isActiveStaff, isManager, managerNames } from "./staff";
 import type { CareLog, Customer, Db, Status, StrKey } from "./types";
 
 export function blankCustomer(staff: string, today: string): Customer {
@@ -42,14 +43,17 @@ export function blankCustomer(staff: string, today: string): Customer {
     partner: "",
     farmDate: "",
     farmType: "",
+    farmName: "",
     contractDate: "",
     contractNo: "",
     visaStartDate: "",
+    visaEndDate: "",
     departureDate: "",
     note: "",
     sstf: {
       wantedFarmType: "",
       wantedDetail: "",
+      searchNote: "",
       classShift: "",
       classStart: "",
       tasks: [0, 1, 2].map(() => ({
@@ -80,9 +84,16 @@ export function ageOutOfRange(c: Customer): boolean {
   return age !== null && (age < MIN_AGE || age >= MAX_AGE);
 }
 
-export function visaEnd(c: Customer): string {
-  return c.visaStartDate ? addMonths(c.visaStartDate, VISA_MONTHS) : "";
-}
+export const autoVisaEnd = (c: Customer) => (c.visaStartDate ? addMonths(c.visaStartDate, VISA_MONTHS) : "");
+
+// 18 months after the visa starts, unless a different date was entered.
+export const visaEnd = (c: Customer) => c.visaEndDate || autoVisaEnd(c);
+
+export const wantedFarmTypes = (c: Customer) =>
+  c.sstf.wantedFarmType
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
 
 export const isClosed = (c: Customer) => CLOSED.includes(c.status);
 
@@ -108,7 +119,8 @@ const STEP_REQUIRED: Partial<Record<Status, StrKey[]>> = {
 // Optional fields offered in the same dialog because they usually become
 // known at that moment.
 const STEP_OPTIONAL: Partial<Record<Status, StrKey[]>> = {
-  visa: ["contractDate", "contractNo"],
+  awaiting_visa: ["farmName", "contractDate", "contractNo"],
+  visa: ["visaEndDate"],
 };
 
 export function requiredUpTo(status: Status): StrKey[] {
@@ -141,26 +153,52 @@ export function reopenStatus(c: Customer): Status | null {
 // ---------- customer care ----------
 
 export interface CareSession {
+  // number stored with the log
   n: number;
+  // number shown to users (position in the schedule)
+  no: number;
   label: string;
+  // name of the person who makes this call
+  owner: string;
+  prompt?: string;
   due: string;
   log: CareLog | undefined;
 }
 
+const DENMARK_SESSIONS = [6, 7, 8];
+
 export function careSchedule(c: Customer): CareSession[] {
+  const dep = c.departureDate;
   const due: Record<number, string> = {
     1: c.programDate ? addDays(c.programDate, 7) : "",
     2: c.programDate ? addMonths(c.programDate, 2) : "",
     3: c.programDate ? addMonths(c.programDate, 4) : "",
     4: c.contractDate ? addDays(c.contractDate, 1) : "",
-    5: c.departureDate ? addDays(c.departureDate, 7) : "",
+    5: dep ? addDays(dep, 7) : "",
+    6: dep ? addDays(dep, 1) : "",
+    7: dep ? addMonths(dep, 1) : "",
+    8: dep ? addMonths(dep, 2) : "",
+    9: dep ? addDays(dep, 450) : "",
   };
-  return CARE_SESSIONS.map((s) => ({
-    ...s,
+  // falls back to the staff member in charge when the special role is vacant
+  const owner = {
+    staff: c.staff,
+    denmark: denmarkCarer() ?? c.staff,
+    director: isActiveStaff(DIRECTOR) ? DIRECTOR : c.staff,
+  };
+  return CARE_SESSIONS.map((s, i) => ({
+    n: s.n,
+    no: i + 1,
+    label: s.label,
+    prompt: s.prompt,
+    owner: owner[s.owner],
     due: due[s.n],
     log: c.careLogs.find((l) => l.session === s.n),
   }));
 }
+
+// Position of a stored session number in the schedule, as shown to users.
+export const careNo = (n: number) => CARE_SESSIONS.findIndex((s) => s.n === n) + 1;
 
 export const careDoneCount = (c: Customer) => careSchedule(c).filter((s) => s.log).length;
 
@@ -217,18 +255,26 @@ export function customerAlerts(c: Customer, today: string): Alert[] {
   const base = { customer: c, owners: [c.staff] };
 
   if (!careStopped(c)) {
-    const next = nextCare(c);
-    const level = next && levelFor(next.due, today);
-    if (next && level) {
+    // one reminder per person: the earliest call each of them still owes this customer
+    const first = new Map<string, CareSession>();
+    for (const s of careSchedule(c)) {
+      if (s.log || !s.due) continue;
+      const current = first.get(s.owner);
+      if (!current || s.due < current.due) first.set(s.owner, s);
+    }
+    for (const s of first.values()) {
+      const level = levelFor(s.due, today);
+      if (!level) continue;
       out.push({
         ...base,
-        id: `${c.id}-care-${next.n}`,
+        id: `${c.id}-care-${s.n}`,
         level,
-        title: `Chăm sóc lần ${next.n}: ${next.label.toLowerCase()}`,
-        detail: dueText(next.due, today),
-        due: next.due,
+        title: `Chăm sóc lần ${s.no}: ${s.label.toLowerCase()}`,
+        detail: dueText(s.due, today),
+        due: s.due,
         action: "care",
-        session: next.n,
+        session: s.n,
+        owners: [s.owner],
       });
     }
   }
@@ -376,6 +422,9 @@ export function chronologyErrors(c: Customer): Partial<Record<StrKey, string>> {
     }
     prev = k;
   }
+  if (c.visaEndDate && c.visaStartDate && c.visaEndDate <= c.visaStartDate) {
+    errors.visaEndDate = `Phải sau ngày visa bắt đầu (${fmt(c.visaStartDate)})`;
+  }
   return errors;
 }
 
@@ -386,10 +435,17 @@ export { isManager };
 // Staff see their own customers, plus customers waiting for a farm on whom
 // they have an SSTF task to do.
 export const canView = (c: Customer, me: string) =>
-  isManager(me) || c.staff === me || (c.status === "sstf" && c.sstf.tasks.some((t) => t.assignee === me));
+  isManager(me) ||
+  c.staff === me ||
+  (c.status === "sstf" && c.sstf.tasks.some((t) => t.assignee === me)) ||
+  (c.status === "interning" && denmarkCarer() === me);
 
 export const canEdit = (c: Customer, me: string) => isManager(me) || c.staff === me;
 export const canDelete = (_c: Customer, me: string) => isManager(me);
+
+// The Denmark carer may record their own three calls on customers they cannot otherwise edit.
+export const canLogCare = (c: Customer, me: string, session: number | null) =>
+  canEdit(c, me) || (session !== null && DENMARK_SESSIONS.includes(session) && c.status === "interning" && denmarkCarer() === me);
 export const visibleCustomers = (db: Db) => db.customers.filter((c) => canView(c, db.currentStaff));
 
 // ---------- service fee ----------

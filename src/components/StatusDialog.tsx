@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { FLOW, STATUS } from "@/lib/catalog";
 import { fmt, todayISO } from "@/lib/dates";
-import { chronologyErrors, fieldsForMove, visaEnd } from "@/lib/logic";
+import { autoVisaEnd, chronologyErrors, fieldsForMove, visaEnd } from "@/lib/logic";
 import { actions } from "@/lib/store";
 import type { Customer, Status, StrKey } from "@/lib/types";
 import CustomerField from "./CustomerField";
@@ -17,7 +17,17 @@ const ENTRY_DATE: Partial<Record<Status, StrKey>> = {
   interning: "departureDate",
 };
 
-export default function StatusDialog({ customer, to, onClose }: { customer: Customer; to: Status; onClose: () => void }) {
+export default function StatusDialog({
+  customer,
+  to,
+  onClose,
+  onMoved,
+}: {
+  customer: Customer;
+  to: Status;
+  onClose: () => void;
+  onMoved?: (to: Status) => void;
+}) {
   const from = FLOW.indexOf(customer.status);
   const forward = from >= 0 && FLOW.indexOf(to) > from;
   const { required, optional } = forward ? fieldsForMove(customer, to) : { required: [], optional: [] };
@@ -51,8 +61,11 @@ export default function StatusDialog({ customer, to, onClose }: { customer: Cust
       return;
     }
     const patch = Object.fromEntries(fields.map((k) => [k, draft[k]])) as Partial<Customer>;
+    // an end date equal to the automatic one is not stored, so it keeps following the start date
+    if (patch.visaEndDate === autoVisaEnd(draft)) patch.visaEndDate = "";
     actions.changeStatus(customer.id, to, patch, note.trim());
     toast(`Đã chuyển sang «${STATUS[to].short}»`);
+    onMoved?.(to);
     onClose();
   };
 
@@ -84,10 +97,30 @@ export default function StatusDialog({ customer, to, onClose }: { customer: Cust
         <CustomerField key={k} k={k} c={draft} onChange={set} required error={errorFor(k)} />
       ))}
       {optional.length > 0 && (
-        <div className="grid grid-cols-2 gap-3">
-          {optional.map((k) => (
-            <CustomerField key={k} k={k} c={draft} onChange={set} error={errorFor(k)} hint="Có thể bổ sung sau" />
-          ))}
+        <div className="grid gap-3 sm:grid-cols-2">
+          {optional.map((k) =>
+            k === "visaEndDate" ? (
+              <CustomerField
+                key={k}
+                k={k}
+                c={{ ...draft, visaEndDate: visaEnd(draft) }}
+                onChange={set}
+                error={errorFor(k)}
+                hint="Tự tính: ngày bắt đầu + 18 tháng. Sửa nếu thực tế khác."
+                className="sm:col-span-2"
+              />
+            ) : (
+              <CustomerField
+                key={k}
+                k={k}
+                c={draft}
+                onChange={set}
+                error={errorFor(k)}
+                hint="Có thể bổ sung sau"
+                className={k === "farmName" ? "sm:col-span-2" : undefined}
+              />
+            ),
+          )}
         </div>
       )}
 

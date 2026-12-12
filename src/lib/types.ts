@@ -10,8 +10,11 @@ export interface SstfTask {
 }
 
 export interface Sstf {
+  // several farm types, comma separated (e.g. "Heo, Bò")
   wantedFarmType: string;
   wantedDetail: string;
+  // running notes while a farm is being looked for
+  searchNote: string;
   classShift: string;
   classStart: string;
   tasks: SstfTask[];
@@ -75,9 +78,12 @@ export interface Customer {
   partner: string;
   farmDate: string;
   farmType: string;
+  farmName: string;
   contractDate: string;
   contractNo: string;
   visaStartDate: string;
+  // "" = visa start + 18 months
+  visaEndDate: string;
   departureDate: string;
   note: string;
   sstf: Sstf;
@@ -97,6 +103,8 @@ export type StrKey = {
 
 export interface Staff {
   id: string;
+  // makes the care calls to customers who are interning in Denmark
+  denmarkCare: boolean;
   name: string;
   email: string;
   phone: string;

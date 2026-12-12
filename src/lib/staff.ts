@@ -13,3 +13,7 @@ export const managerNames = () => staff.filter((s) => s.active && s.role === "ma
 export const isManager = (name: string) => staff.some((s) => s.name === name && s.role === "manager");
 export const staffId = (name: string) => staff.find((s) => s.name === name)?.id ?? null;
 export const staffName = (id: string | null) => staff.find((s) => s.id === id)?.name ?? "";
+
+// Name of the person who looks after customers in Denmark, if someone is set.
+export const denmarkCarer = () => staff.find((s) => s.active && s.denmarkCare)?.name ?? null;
+export const isActiveStaff = (name: string) => staff.some((s) => s.active && s.name === name);

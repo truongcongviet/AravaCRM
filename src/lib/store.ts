@@ -88,6 +88,7 @@ const TEXT: [StrKey, string][] = [
   ["vb2School", "vb2_school"],
   ["partner", "partner"],
   ["farmType", "farm_type"],
+  ["farmName", "farm_name"],
   ["contractNo", "contract_no"],
   ["note", "note"],
 ];
@@ -102,6 +103,7 @@ const DATES: [StrKey, string][] = [
   ["farmDate", "farm_date"],
   ["contractDate", "contract_date"],
   ["visaStartDate", "visa_start_date"],
+  ["visaEndDate", "visa_end_date"],
   ["departureDate", "departure_date"],
 ];
 
@@ -117,6 +119,7 @@ function toRow(c: Partial<Customer>): Row {
   if (c.sstf) {
     row.wanted_farm_type = c.sstf.wantedFarmType;
     row.wanted_detail = c.sstf.wantedDetail;
+    row.farm_search_note = c.sstf.searchNote;
   }
   return row;
 }
@@ -132,6 +135,7 @@ function fromRow(r: Row): Customer {
     sstf: {
       wantedFarmType: str(r.wanted_farm_type),
       wantedDetail: str(r.wanted_detail),
+      searchNote: str(r.farm_search_note),
       classShift: str(tasks[2]?.class_shift),
       classStart: str(tasks[2]?.class_start),
       tasks: [0, 1, 2].map((i): SstfTask => {
@@ -179,7 +183,7 @@ function fromRow(r: Row): Customer {
 
 async function load(userId: string) {
   const [profiles, customers] = await Promise.all([
-    supabase.from("profiles").select("id, name, email, phone, role, active").order("created_at"),
+    supabase.from("profiles").select("id, name, email, phone, role, active, denmark_care").order("created_at"),
     supabase
       .from("customers")
       .select("*, sstf_tasks(*), care_logs(*), status_history(*), customer_fees(*), payments(*)")
@@ -196,6 +200,7 @@ async function load(userId: string) {
     phone: str(p.phone),
     role: p.role === "manager" ? "manager" : "staff",
     active: Boolean(p.active),
+    denmarkCare: Boolean(p.denmark_care),
   }));
   const me = staff.find((s) => s.id === userId && s.active);
   // signed in but no usable account: nothing is readable, show a message instead
@@ -320,6 +325,7 @@ export const actions = {
     const wishes: Row = {};
     if (patch.wantedFarmType !== undefined) wishes.wanted_farm_type = patch.wantedFarmType;
     if (patch.wantedDetail !== undefined) wishes.wanted_detail = patch.wantedDetail;
+    if (patch.searchNote !== undefined) wishes.farm_search_note = patch.searchNote;
     if (Object.keys(wishes).length) writes.push(supabase.from("customers").update(wishes).eq("id", id));
     // class details belong to the third task, so its assignee can fill them in
     const lesson: Row = {};
