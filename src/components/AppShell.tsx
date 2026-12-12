@@ -9,7 +9,7 @@ import { allAlerts, isManager, visibleCustomers } from "@/lib/logic";
 import { actions, useAuth, useDb } from "@/lib/store";
 import Login from "./Login";
 import PasswordDialog from "./PasswordDialog";
-import { Avatar, Button, Loading, Toaster, cx } from "./ui";
+import { Avatar, Button, Loading, RoleBadge, Toaster, cx } from "./ui";
 
 const ICON = {
   today: "M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
@@ -54,7 +54,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   if (phase === "blocked") {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-3 px-4 text-center">
-        <p className="text-sm text-slate-700">Tài khoản của bạn chưa được cấp quyền hoặc đã bị khoá. Liên hệ quản lý để được hỗ trợ.</p>
+        <p className="text-sm text-slate-700">Tài khoản của bạn chưa được cấp quyền hoặc đã bị khoá. Liên hệ admin để được hỗ trợ.</p>
         <Button onClick={() => actions.signOut()}>Đăng xuất</Button>
       </div>
     );
@@ -68,6 +68,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const manager = isManager(db.currentStaff);
+  const role = manager ? "manager" : "staff";
   const nav = NAV.filter((item) => !item.managerOnly || manager);
   const urgent = allAlerts(visibleCustomers(db), todayISO()).filter(
     (a) => (a.level === "overdue" || a.level === "today") && a.owners.includes(db.currentStaff) && (manager || a.action !== "payment"),
@@ -104,10 +105,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
         <div className="border-t border-slate-200 p-3">
           <div className="flex items-center gap-2.5 px-2 py-1">
-            <Avatar name={db.currentStaff} />
+            <Avatar name={db.currentStaff} role={role} className="h-9 w-9" />
             <div className="min-w-0">
               <div className="truncate text-sm font-medium text-slate-900">{db.currentStaff}</div>
-              <div className="text-xs text-slate-500">{manager ? "Quản lý" : "Nhân viên"}</div>
+              <RoleBadge role={role} className="mt-0.5" />
             </div>
           </div>
           <div className="mt-1 grid grid-cols-2 gap-1 text-xs font-medium">
@@ -143,7 +144,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               aria-label="Tài khoản"
               className="flex items-center gap-2 rounded-full py-0.5 pl-0.5 pr-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
             >
-              <Avatar name={db.currentStaff} className="h-7 w-7 text-xs" />
+              <Avatar name={db.currentStaff} role={role} className="h-7 w-7 text-xs" />
               {db.currentStaff}
               <span className="text-xs text-slate-400" aria-hidden>
                 ▾
@@ -153,7 +154,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               <>
                 <div className="fixed inset-0 z-10" onClick={() => setAccountOpen(false)} />
                 <div className="absolute right-0 z-20 mt-1 w-48 rounded-lg bg-white py-1 shadow-lg ring-1 ring-slate-200">
-                  <div className="border-b border-slate-100 px-3 py-2 text-xs text-slate-500">{manager ? "Quản lý" : "Nhân viên"}</div>
+                  <div className="border-b border-slate-100 px-3 py-2">
+                    <RoleBadge role={role} />
+                  </div>
                   <button
                     type="button"
                     onClick={() => {

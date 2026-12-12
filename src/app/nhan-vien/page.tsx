@@ -1,13 +1,28 @@
 "use client";
 
 import { useState } from "react";
-import { Avatar, Button, Card, Confirm, Field, INPUT, Loading, Modal, NoAccess, PageHeader, Select, cx, toast } from "@/components/ui";
+import {
+  Avatar,
+  Button,
+  Card,
+  Confirm,
+  Field,
+  INPUT,
+  Loading,
+  Modal,
+  NoAccess,
+  PageHeader,
+  RoleBadge,
+  Select,
+  cx,
+  toast,
+} from "@/components/ui";
+import { ROLE_LABEL } from "@/lib/catalog";
 import { isManager } from "@/lib/logic";
 import { actions, useDb } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 import type { Staff } from "@/lib/types";
 
-const ROLE_LABEL = { manager: "Quản lý", staff: "Nhân viên" };
 const MIN_PASSWORD = 8;
 
 async function send(method: "POST" | "PATCH", body: object): Promise<string> {
@@ -148,18 +163,11 @@ export default function StaffPage() {
         <ul className="divide-y divide-slate-100">
           {db.staff.map((s) => (
             <li key={s.id} className={cx("flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3", !s.active && "opacity-60")}>
-              <Avatar name={s.name} className={s.role === "manager" ? undefined : "bg-slate-100 text-slate-600"} />
+              <Avatar name={s.name} role={s.role} className="h-10 w-10" />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium text-slate-900">{s.name}</span>
-                  <span
-                    className={cx(
-                      "rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset",
-                      s.role === "manager" ? "bg-brand-50 text-brand-800 ring-brand-200" : "bg-slate-50 text-slate-700 ring-slate-200",
-                    )}
-                  >
-                    {ROLE_LABEL[s.role]}
-                  </span>
+                  <RoleBadge role={s.role} />
                   {!s.active && (
                     <span className="rounded-full bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-700 ring-1 ring-inset ring-rose-200">
                       Đã khoá

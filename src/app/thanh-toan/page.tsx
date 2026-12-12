@@ -104,7 +104,7 @@ export default function PaymentsPage() {
 
   return (
     <>
-      <PageHeader title="Thanh toán" subtitle="Phí dịch vụ của khách đã có visa. Chỉ quản lý xem được trang này." />
+      <PageHeader title="Thanh toán" subtitle="Phí dịch vụ của khách đã có visa. Chỉ admin xem được trang này." />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi label="Tổng phải thu" value={money(sum(all, feeOf))} sub={`${all.length} khách`} />

@@ -89,7 +89,7 @@ export default function Login() {
         <Button variant="primary" type="submit" disabled={busy} className="w-full">
           {busy ? "Đang đăng nhập…" : "Đăng nhập"}
         </Button>
-        <p className="text-center text-xs text-slate-500">Quên mật khẩu? Nhờ quản lý đặt lại giúp bạn.</p>
+        <p className="text-center text-xs text-slate-500">Quên mật khẩu? Nhờ admin đặt lại giúp bạn.</p>
       </form>
     </div>
   );
