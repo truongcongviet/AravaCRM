@@ -7,6 +7,7 @@ interface Input {
   phone?: string;
   role?: string;
   active?: boolean;
+  denmarkCare?: boolean;
   password?: string;
 }
 
@@ -42,7 +43,9 @@ export async function POST(request: Request) {
   const created = await db.auth.admin.createUser({ email, password: body.password, email_confirm: true });
   if (created.error || !created.data.user) return fail(conflict(created.error?.message ?? "") ?? "Không tạo được tài khoản");
 
-  const { error } = await db.from("profiles").insert({ id: created.data.user.id, name, email, phone, role });
+  const denmark_care = body.denmarkCare === true;
+  if (denmark_care) await db.from("profiles").update({ denmark_care: false }).eq("denmark_care", true);
+  const { error } = await db.from("profiles").insert({ id: created.data.user.id, name, email, phone, role, denmark_care });
   if (error) {
     // do not leave a login behind without a profile
     await db.auth.admin.deleteUser(created.data.user.id);
@@ -83,6 +86,11 @@ export async function PATCH(request: Request) {
   if (phone !== undefined) profile.phone = phone;
   if (role) profile.role = role;
   if (body.active !== undefined) profile.active = body.active;
+  if (body.denmarkCare !== undefined) {
+    profile.denmark_care = body.denmarkCare;
+    // only one person holds this role
+    if (body.denmarkCare) await db.from("profiles").update({ denmark_care: false }).eq("denmark_care", true).neq("id", body.id);
+  }
   if (Object.keys(profile).length) {
     const { error } = await db.from("profiles").update(profile).eq("id", body.id);
     if (error) return fail(conflict(error.message) ?? "Không cập nhật được tài khoản");

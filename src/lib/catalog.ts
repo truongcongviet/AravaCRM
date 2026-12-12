@@ -5,7 +5,7 @@ import type { Collection, Sector, Status, StrKey, TaskStatus } from "./types";
 export const DEFAULT_SSTF_ASSIGNEE = "Nhựt";
 export const SECTORS: Sector[] = ["Chăn nuôi", "Trồng trọt"];
 export const GENDERS = ["Nam", "Nữ"];
-export const SOURCES = ["Giới thiệu", "FB", "Tiktok", "Youtube"];
+export const SOURCES = ["Giới thiệu", "FB", "Tiktok", "Youtube", "Nhóm tư vấn online"];
 export const ENGLISH_LEVELS = ["Mất gốc", "Căn bản", "Khá", "Tốt"];
 export const EDUCATION = ["THPT", "Trung cấp", "Cao đẳng", "Đại học", "Thạc sĩ", "Khác"];
 export const CARE_METHODS = ["Gọi điện", "Nhắn Zalo", "Gặp trực tiếp", "Email", "Khác"];
@@ -34,7 +34,7 @@ export const FARM_TYPES: { name: string; sector: Sector }[] = [
 export const FEE_SCHEDULE: Record<number, Record<Sector, number>> = {
   2025: { "Chăn nuôi": 21_000_000, "Trồng trọt": 18_000_000 },
   2026: { "Chăn nuôi": 25_000_000, "Trồng trọt": 21_000_000 },
-  2027: { "Chăn nuôi": 30_000_000, "Trồng trọt": 25_000_000 },
+  2027: { "Chăn nuôi": 35_000_000, "Trồng trọt": 25_000_000 },
 };
 
 // The fee is due at the end of the month that falls this many days after departure.
@@ -120,13 +120,26 @@ export const TASK_STATUS: Record<TaskStatus, string> = {
 
 export const SSTF_TASKS = ["Gửi khoá học tiếng Anh trang trại", "Gửi quy tắc ứng xử", "Sắp xếp lớp tiếng Anh trang trại"];
 
-export const CARE_SESSIONS = [
-  { n: 1, label: "Sau đăng ký 7 ngày" },
-  { n: 2, label: "Sau đăng ký 2 tháng" },
-  { n: 3, label: "Sau đăng ký 4 tháng" },
-  { n: 4, label: "Sau ký hợp đồng 1 ngày" },
-  { n: 5, label: "Sau xuất cảnh 7 ngày" },
+// Who makes a care call: the staff member in charge of the customer, the
+// person looking after customers in Denmark, or the director.
+export type CareOwner = "staff" | "denmark" | "director";
+
+// Listed in the order they fall due. `n` is the number stored with the care
+// log and must never change; the position in this list is what users see.
+export const CARE_SESSIONS: { n: number; label: string; owner: CareOwner; prompt?: string }[] = [
+  { n: 1, label: "Sau đăng ký 7 ngày", owner: "staff" },
+  { n: 2, label: "Sau đăng ký 2 tháng", owner: "staff" },
+  { n: 3, label: "Sau đăng ký 4 tháng", owner: "staff" },
+  { n: 4, label: "Sau ký hợp đồng 1 ngày", owner: "staff" },
+  { n: 6, label: "Sau xuất cảnh 1 ngày", owner: "denmark" },
+  { n: 5, label: "Sau xuất cảnh 7 ngày", owner: "staff" },
+  { n: 7, label: "Sau xuất cảnh 1 tháng", owner: "denmark" },
+  { n: 8, label: "Sau xuất cảnh 2 tháng", owner: "denmark" },
+  { n: 9, label: "Sau xuất cảnh 450 ngày", owner: "director", prompt: "Kế hoạch tương lai" },
 ];
+
+// The 450-day call about future plans is made by this person.
+export const DIRECTOR = "Sơn";
 
 export const FIELD_LABEL: Partial<Record<StrKey, string>> = {
   code: "Mã khách hàng",
@@ -152,9 +165,11 @@ export const FIELD_LABEL: Partial<Record<StrKey, string>> = {
   partner: "Đối tác tuyển dụng",
   farmDate: "Ngày có trang trại",
   farmType: "Loại trang trại trúng tuyển",
+  farmName: "Tên trang trại thực tập",
   contractDate: "Ngày ký hợp đồng dịch vụ",
-  contractNo: "Số hợp đồng",
+  contractNo: "Số hợp đồng dịch vụ",
   visaStartDate: "Ngày visa bắt đầu",
+  visaEndDate: "Ngày visa kết thúc",
   departureDate: "Ngày xuất cảnh",
   note: "Ghi chú",
   promisedDate: "Hẹn trả ngày",

@@ -99,11 +99,7 @@ export default function PaymentTab({ c, today }: { c: Customer; today: string })
                   : schedule
                     ? `Theo bảng phí ${codeYear(c)} – ${c.sector}.`
                     : `Bảng phí chưa có năm ${codeYear(c) ?? "?"}.`}{" "}
-                <button
-                  type="button"
-                  onClick={() => setFeeDraft(String(fee || ""))}
-                  className="font-medium text-brand-700 hover:underline"
-                >
+                <button type="button" onClick={() => setFeeDraft(String(fee || ""))} className="font-medium text-brand-700 hover:underline">
                   Sửa mức phí
                 </button>
               </>
@@ -220,11 +216,7 @@ export default function PaymentTab({ c, today }: { c: Customer; today: string })
                   >
                     {p.invoiceNo ? "Sửa" : "Thêm hoá đơn"}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setRemoving(p)}
-                    className="text-slate-400 hover:text-rose-600"
-                  >
+                  <button type="button" onClick={() => setRemoving(p)} className="text-slate-400 hover:text-rose-600">
                     Xoá
                   </button>
                 </div>

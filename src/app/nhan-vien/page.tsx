@@ -27,6 +27,7 @@ function StaffDialog({ member, onClose }: { member: Staff | null; onClose: () =>
   const [email, setEmail] = useState(member?.email ?? "");
   const [phone, setPhone] = useState(member?.phone ?? "");
   const [role, setRole] = useState<Staff["role"]>(member?.role ?? "staff");
+  const [denmarkCare, setDenmarkCare] = useState(member?.denmarkCare ?? false);
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -36,7 +37,7 @@ function StaffDialog({ member, onClose }: { member: Staff | null; onClose: () =>
     if (!member && password.length < MIN_PASSWORD) return setError(`Mật khẩu cần ít nhất ${MIN_PASSWORD} ký tự.`);
     if (password && password.length < MIN_PASSWORD) return setError(`Mật khẩu cần ít nhất ${MIN_PASSWORD} ký tự.`);
     setBusy(true);
-    const fields = { name, email, phone, role, ...(password ? { password } : {}) };
+    const fields = { name, email, phone, role, denmarkCare, ...(password ? { password } : {}) };
     const failed = member ? await send("PATCH", { id: member.id, ...fields }) : await send("POST", fields);
     setBusy(false);
     if (failed) return setError(failed);
@@ -89,6 +90,21 @@ function StaffDialog({ member, onClose }: { member: Staff | null; onClose: () =>
           <input type="text" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="off" className={INPUT} />
         </Field>
       </div>
+      <label className="flex items-start gap-2 text-sm text-slate-700">
+        <input
+          type="checkbox"
+          checked={denmarkCare}
+          onChange={(e) => setDenmarkCare(e.target.checked)}
+          className="mt-0.5 h-4 w-4 accent-brand-600"
+        />
+        <span>
+          Chăm sóc khách đang thực tập ở Đan Mạch
+          <span className="block text-xs text-slate-500">
+            Người này xem được khách đang ở Đan Mạch và nhận 3 lần chăm sóc sau xuất cảnh (1 ngày, 1 tháng, 2 tháng). Chỉ một người giữ vai
+            trò này.
+          </span>
+        </span>
+      </label>
       {error && (
         <p role="alert" className="text-sm text-rose-600">
           {error}
@@ -139,9 +155,7 @@ export default function StaffPage() {
                   <span
                     className={cx(
                       "rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset",
-                      s.role === "manager"
-                        ? "bg-brand-50 text-brand-800 ring-brand-200"
-                        : "bg-slate-50 text-slate-700 ring-slate-200",
+                      s.role === "manager" ? "bg-brand-50 text-brand-800 ring-brand-200" : "bg-slate-50 text-slate-700 ring-slate-200",
                     )}
                   >
                     {ROLE_LABEL[s.role]}
@@ -152,6 +166,7 @@ export default function StaffPage() {
                     </span>
                   )}
                   {s.name === db.currentStaff && <span className="text-xs text-slate-400">(bạn)</span>}
+                  {s.denmarkCare && <span className="text-xs text-slate-500">· chăm sóc khách ở Đan Mạch</span>}
                 </div>
                 <div className="truncate text-sm text-slate-500">
                   {s.email}

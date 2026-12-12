@@ -3,8 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { FLOW, MAX_AGE, MIN_AGE, STATUS } from "@/lib/catalog";
-import { addMonths, fmt } from "@/lib/dates";
-import { ageAtRegistration, ageOutOfRange, chronologyErrors, isManager, requiredUpTo, stepOf, visaEnd } from "@/lib/logic";
+import { addMonths } from "@/lib/dates";
+import { ageAtRegistration, ageOutOfRange, chronologyErrors, isManager, requiredUpTo, stepOf, visaEnd, autoVisaEnd } from "@/lib/logic";
 import { actions } from "@/lib/store";
 import type { Customer, StrKey } from "@/lib/types";
 import CustomerField from "./CustomerField";
@@ -35,18 +35,25 @@ export default function CustomerForm({ initial, customers, me }: { initial: Cust
   // a code the database refused because another customer already has it
   const [takenCode, setTakenCode] = useState("");
 
-  // The code follows sector and registration date. Only the database knows
-  // every code in use, so it hands out the next one.
+  // Next free code for each sector. Only the database knows every code in
+  // use, so it hands them out; they are shown so staff know what comes next.
+  const [nextCodes, setNextCodes] = useState<{ date: string; C: string; T: string } | null>(null);
+  const codeDate = c.programDate || c.createdAt;
   useEffect(() => {
-    if (codeTouched) return;
+    if (!isNew) return;
     let stale = false;
-    actions.nextCode(c.sector, c.programDate || c.createdAt).then((code) => {
-      if (!stale && code) setC((prev) => ({ ...prev, code }));
+    Promise.all([actions.nextCode("Chăn nuôi", codeDate), actions.nextCode("Trồng trọt", codeDate)]).then(([C, T]) => {
+      if (!stale) setNextCodes({ date: codeDate, C, T });
     });
     return () => {
       stale = true;
     };
-  }, [codeTouched, c.sector, c.programDate, c.createdAt]);
+  }, [isNew, codeDate]);
+  const suggested = nextCodes?.date === codeDate ? (c.sector === "Trồng trọt" ? nextCodes.T : nextCodes.C) : "";
+
+  // What the form shows: the suggested code until the user types their own,
+  // and the automatic visa end date until a different one is entered.
+  const view: Customer = { ...c, code: codeTouched ? c.code : suggested, visaEndDate: visaEnd(c) };
 
   const set = (k: StrKey, value: string) => {
     if (k === "code") setCodeTouched(true);
@@ -61,32 +68,33 @@ export default function CustomerForm({ initial, customers, me }: { initial: Cust
 
   const step = stepOf(c);
   const required = [...ALWAYS_REQUIRED, ...requiredUpTo(FLOW[step])];
-  const dateErrors = chronologyErrors(c);
-  const code = c.code.trim();
+  const dateErrors = chronologyErrors(view);
+  const code = view.code.trim();
   const duplicate = code !== "" && (code === takenCode || customers.some((x) => x.id !== c.id && x.code.trim() === code));
 
   const errorFor = (k: StrKey): string | undefined => {
     if (k === "code" && duplicate) return "Mã này đã dùng cho khách khác";
     if (dateErrors[k]) return dateErrors[k];
-    if (showError && required.includes(k) && !String(c[k]).trim()) return "Bắt buộc nhập";
+    if (showError && required.includes(k) && !String(view[k]).trim()) return "Bắt buộc nhập";
     return undefined;
   };
 
   const f = (k: StrKey, extra: { hint?: React.ReactNode; className?: string } = {}) => (
-    <CustomerField key={k} k={k} c={c} onChange={set} required={required.includes(k)} error={errorFor(k)} {...extra} />
+    <CustomerField key={k} k={k} c={view} onChange={set} required={required.includes(k)} error={errorFor(k)} {...extra} />
   );
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (saving) return;
-    const invalid = duplicate || Object.keys(dateErrors).length > 0 || required.some((k) => !String(c[k]).trim());
+    const invalid = duplicate || Object.keys(dateErrors).length > 0 || required.some((k) => !String(view[k]).trim());
     if (invalid) {
       setShowError(true);
       // bring the first problem into view
       requestAnimationFrame(() => document.querySelector("[data-field-error]")?.scrollIntoView({ block: "center", behavior: "smooth" }));
       return;
     }
-    const clean = { ...c, name: c.name.trim(), code };
+    // an end date equal to the automatic one is not stored, so it keeps following the start date
+    const clean = { ...c, name: c.name.trim(), code, visaEndDate: c.visaEndDate === autoVisaEnd(c) ? "" : c.visaEndDate };
     setSaving(true);
     setSaveError("");
     const result = await (isNew ? actions.addCustomer(clean) : actions.saveCustomer(clean));
@@ -146,7 +154,15 @@ export default function CustomerForm({ initial, customers, me }: { initial: Cust
         {f("source")}
         {f("programDate")}
         {f("expectedReadyDate", { hint: readyTouched ? undefined : "Tự gợi ý: ngày đăng ký + 4 tháng, sửa được" })}
-        {f("code", { hint: codeTouched ? undefined : "Tự sinh: C/T + tháng + năm đăng ký + số thứ tự trong năm" })}
+        {f("code", {
+          hint: nextCodes ? (
+            <>
+              Mã tiếp theo – Chăn nuôi: <b>{nextCodes.C}</b> · Trồng trọt: <b>{nextCodes.T}</b>
+            </>
+          ) : isNew ? (
+            "Đang lấy mã tiếp theo…"
+          ) : undefined,
+        })}
       </Section>
 
       {step >= 1 && (
@@ -158,16 +174,19 @@ export default function CustomerForm({ initial, customers, me }: { initial: Cust
           {step >= 2 && (
             <>
               {f("partner")}
+              {f("farmName")}
               {f("farmType")}
               {f("farmDate")}
               {f("contractDate")}
               {f("contractNo")}
             </>
           )}
-          {step >= 3 &&
-            f("visaStartDate", {
-              hint: c.visaStartDate ? `Visa kết thúc ${fmt(visaEnd(c))} (+18 tháng)` : undefined,
-            })}
+          {step >= 3 && (
+            <>
+              {f("visaStartDate")}
+              {f("visaEndDate", { hint: c.visaEndDate ? undefined : "Tự tính: ngày bắt đầu + 18 tháng, sửa được" })}
+            </>
+          )}
           {step >= 4 && f("departureDate")}
         </Section>
       )}

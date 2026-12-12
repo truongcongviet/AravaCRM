@@ -15,6 +15,7 @@ const DATE_KEYS: StrKey[] = [
   "farmDate",
   "contractDate",
   "visaStartDate",
+  "visaEndDate",
   "departureDate",
 ];
 
