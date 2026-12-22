@@ -5,7 +5,8 @@ import AlertRow from "@/components/AlertRow";
 import CareDialog from "@/components/CareDialog";
 import { Card, Empty, LEVEL_STYLE, LinkButton, Loading, PageHeader, Segmented, cx } from "@/components/ui";
 import { fmt, todayISO } from "@/lib/dates";
-import { allAlerts, isManager, visibleCustomers, type Alert, type AlertLevel } from "@/lib/logic";
+import { todoAlerts } from "@/lib/english";
+import { isManager, type Alert, type AlertLevel } from "@/lib/logic";
 import { useDb } from "@/lib/store";
 
 const GROUPS: { level: AlertLevel; title: string }[] = [
@@ -25,7 +26,7 @@ export default function TodayPage() {
   const today = todayISO();
   const manager = isManager(db.currentStaff);
   const showAll = manager && scope === "all";
-  const alerts = allAlerts(visibleCustomers(db), today).filter(
+  const alerts = todoAlerts(db, today).filter(
     // money is the managers' business only
     (a) => (showAll || a.owners.includes(db.currentStaff)) && (manager || a.action !== "payment"),
   );

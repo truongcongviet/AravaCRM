@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
+import { Bars, Kpi, Table, percent, type TableRow } from "@/components/stats";
 import { Card, Loading, PageHeader, Pills, Select, Tabs, cx } from "@/components/ui";
 import { CLOSED, FARM_TYPES, FLOW, MAX_AGE, MIN_AGE, PARTNERS, SOURCES, STATUS, VB2_SCHOOLS } from "@/lib/catalog";
 import { staffNames } from "@/lib/staff";
@@ -37,7 +37,6 @@ const AGE_GROUPS: { label: string; test: (age: number | null) => boolean }[] = [
 ];
 
 const count = (list: Customer[], test: (c: Customer) => boolean) => list.filter(test).length;
-const percent = (n: number, total: number) => (total ? `${Math.round((n / total) * 100)}%` : "–");
 
 // Columns shared by several tables: each takes a list of customers and returns one row of numbers.
 const GENDER_SECTOR_COLUMNS = ["Nam", "Nữ", "Chăn nuôi", "Trồng trọt", "Tổng đăng ký"];
@@ -72,102 +71,6 @@ const farmTypes = (list: Customer[]) => [
 
 const STAGE_COLUMNS = ["Chờ kết quả visa", "Đã có visa", "Đang thực tập", "Kết thúc thực tập", "Tổng"];
 const stages = (list: Customer[]) => [...FARM_STAGES.map((s) => count(list, (c) => c.status === s)), list.length];
-
-function Kpi({ label, value, href, tone }: { label: string; value: number; href?: string; tone?: "danger" }) {
-  const body = (
-    <Card className={cx("h-full p-4", href && "transition-shadow hover:shadow-md")}>
-      <div className="text-sm text-slate-500">{label}</div>
-      <div className={cx("mt-1 text-3xl font-semibold tabular-nums", tone === "danger" && value > 0 ? "text-rose-600" : "text-slate-900")}>
-        {value}
-      </div>
-      {href && <div className="mt-1 text-xs text-brand-700">Xem danh sách →</div>}
-    </Card>
-  );
-  return href ? <Link href={href}>{body}</Link> : body;
-}
-
-function Bars({ title, note, rows }: { title: string; note?: string; rows: { label: string; value: number; color?: string }[] }) {
-  const max = Math.max(1, ...rows.map((r) => r.value));
-  return (
-    <Card className="p-5">
-      <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
-      {note && <p className="mt-0.5 text-xs text-slate-500">{note}</p>}
-      <ul className="mt-3 space-y-2">
-        {rows.map((r) => (
-          <li key={r.label} className="grid grid-cols-[8.5rem_1fr_2rem] items-center gap-2 text-sm">
-            <span className="truncate text-slate-600" title={r.label}>
-              {r.label}
-            </span>
-            <span className="h-2.5 overflow-hidden rounded-full bg-slate-100">
-              <span className={cx("block h-full rounded-full", r.color ?? "bg-brand-500")} style={{ width: `${(r.value / max) * 100}%` }} />
-            </span>
-            <span className="text-right font-medium tabular-nums text-slate-900">{r.value}</span>
-          </li>
-        ))}
-      </ul>
-    </Card>
-  );
-}
-
-interface TableRow {
-  label: string;
-  values: (number | string)[];
-  // totals row
-  strong?: boolean;
-}
-
-// A plain table of counts. Zeros are shown as a dot so the real numbers stand out.
-function Table({
-  title,
-  note,
-  corner,
-  columns,
-  rows,
-  children,
-}: {
-  title: string;
-  note?: string;
-  corner: string;
-  columns: string[];
-  rows: TableRow[];
-  children?: React.ReactNode;
-}) {
-  return (
-    <Card className="overflow-hidden">
-      <div className="px-5 pt-5">
-        <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
-        {note && <p className="mt-0.5 text-xs text-slate-500">{note}</p>}
-        {children && <div className="mt-3">{children}</div>}
-      </div>
-      <div className="overflow-x-auto">
-        <table className="mt-2 w-full text-sm">
-          <thead className="text-xs text-slate-500">
-            <tr className="border-b border-slate-200">
-              <th className="sticky left-0 bg-white px-5 py-2 text-left font-medium">{corner}</th>
-              {columns.map((c) => (
-                <th key={c} className="px-2 py-2 text-right font-medium last:pr-5">
-                  {c}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100 tabular-nums">
-            {rows.map((r) => (
-              <tr key={r.label} className={r.strong ? "bg-slate-50 font-semibold text-slate-900" : undefined}>
-                <td className={cx("sticky left-0 px-5 py-2 text-slate-900", r.strong ? "bg-slate-50" : "bg-white")}>{r.label}</td>
-                {r.values.map((v, i) => (
-                  <td key={i} className={cx("px-2 py-2 text-right last:pr-5", v === 0 && !r.strong && "text-slate-300")}>
-                    {v === 0 && !r.strong ? "·" : v}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </Card>
-  );
-}
 
 export default function DashboardPage() {
   const db = useDb();

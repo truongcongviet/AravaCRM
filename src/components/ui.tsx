@@ -47,6 +47,21 @@ export function StatusBadge({ status, short }: { status: Status; short?: boolean
   );
 }
 
+// The same pill for any other state: `tone` holds the background, text and ring classes.
+export function Badge({ tone, dot, children }: { tone: string; dot?: string; children: React.ReactNode }) {
+  return (
+    <span
+      className={cx(
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset whitespace-nowrap",
+        tone,
+      )}
+    >
+      {dot && <span className={cx("h-1.5 w-1.5 rounded-full", dot)} />}
+      {children}
+    </span>
+  );
+}
+
 export const LEVEL_STYLE: Record<AlertLevel, { text: string; dot: string; bg: string; label: string }> = {
   overdue: { text: "text-rose-700", dot: "bg-rose-500", bg: "bg-rose-50 ring-rose-200", label: "Quá hạn" },
   today: { text: "text-amber-700", dot: "bg-amber-500", bg: "bg-amber-50 ring-amber-200", label: "Hôm nay" },

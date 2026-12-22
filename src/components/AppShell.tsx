@@ -5,7 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { todayISO } from "@/lib/dates";
-import { allAlerts, isManager, visibleCustomers } from "@/lib/logic";
+import { todoAlerts } from "@/lib/english";
+import { isManager } from "@/lib/logic";
 import { actions, useAuth, useDb } from "@/lib/store";
 import Login from "./Login";
 import PasswordDialog from "./PasswordDialog";
@@ -13,6 +14,11 @@ import { Avatar, Button, Loading, RoleBadge, Toaster, cx } from "./ui";
 
 const ICON = {
   today: "M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
+  consulting:
+    "M20.25 8.511c.884.284 1.5 1.128 1.5 2.097v4.286c0 1.136-.847 2.1-1.98 2.193-.34.027-.68.052-1.02.072v3.091l-3-3c-1.354 0-2.694-.055-4.02-.163a2.115 2.115 0 0 1-.825-.242m9.345-8.334a2.126 2.126 0 0 0-.476-.095 48.64 48.64 0 0 0-8.048 0c-1.131.094-1.976 1.057-1.976 2.192v4.286c0 .837.46 1.58 1.155 1.951m9.345-8.334V6.637c0-1.621-1.152-3.026-2.76-3.235A48.455 48.455 0 0 0 11.25 3c-2.115 0-4.198.137-6.24.402-1.608.209-2.76 1.614-2.76 3.235v6.226c0 1.621 1.152 3.026 2.76 3.235.577.075 1.157.14 1.74.194V21l4.155-4.155",
+  english:
+    "M4.26 10.147a60.438 60.438 0 0 0-.491 6.347A48.62 48.62 0 0 1 12 20.904a48.62 48.62 0 0 1 8.232-4.41 60.46 60.46 0 0 0-.491-6.347m-15.482 0a50.636 50.636 0 0 0-2.658-.813A59.906 59.906 0 0 1 12 3.493a59.903 59.903 0 0 1 10.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.717 50.717 0 0 1 12 13.489a50.702 50.702 0 0 1 7.74-3.342M6.75 15a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm0 0v-3.675A55.378 55.378 0 0 1 12 8.443m-7.007 11.55A5.981 5.981 0 0 0 6.75 15.75v-1.5",
+  more: "M6.75 12a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0ZM12.75 12a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0ZM18.75 12a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z",
   customers:
     "M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z",
   tasks:
@@ -25,14 +31,19 @@ const ICON = {
     "M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z",
 };
 
+// In the order a customer moves through the company. `short` is the label on a phone.
 const NAV = [
-  { href: "/", label: "Việc hôm nay", icon: ICON.today, managerOnly: false },
-  { href: "/khach-hang", label: "Khách hàng", icon: ICON.customers, managerOnly: false },
-  { href: "/task-sstf", label: "Task SSTF", icon: ICON.tasks, managerOnly: false },
-  { href: "/thanh-toan", label: "Thanh toán", icon: ICON.payments, managerOnly: true },
-  { href: "/dashboard", label: "Dashboard", icon: ICON.dashboard, managerOnly: false },
-  { href: "/nhan-vien", label: "Nhân viên", icon: ICON.staff, managerOnly: true },
+  { href: "/", label: "Việc hôm nay", short: "Hôm nay", icon: ICON.today, managerOnly: false },
+  { href: "/tu-van", label: "Tư vấn", short: "Tư vấn", icon: ICON.consulting, managerOnly: false },
+  { href: "/khach-hang", label: "Khách hàng", short: "Khách hàng", icon: ICON.customers, managerOnly: false },
+  { href: "/tieng-anh", label: "Lớp tiếng Anh", short: "Tiếng Anh", icon: ICON.english, managerOnly: false },
+  { href: "/task-sstf", label: "Task SSTF", short: "Task SSTF", icon: ICON.tasks, managerOnly: false },
+  { href: "/thanh-toan", label: "Thanh toán", short: "Thanh toán", icon: ICON.payments, managerOnly: true },
+  { href: "/dashboard", label: "Dashboard", short: "Dashboard", icon: ICON.dashboard, managerOnly: false },
+  { href: "/nhan-vien", label: "Nhân viên", short: "Nhân viên", icon: ICON.staff, managerOnly: true },
 ];
+// A phone has room for this many; the rest sit behind "Thêm".
+const BOTTOM_NAV = 4;
 
 function Icon({ d }: { d: string }) {
   return (
@@ -48,6 +59,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const db = useDb();
   const [changingPassword, setChangingPassword] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
   if (phase === "signed_out") return <Login />;
@@ -70,7 +82,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const manager = isManager(db.currentStaff);
   const role = manager ? "manager" : "staff";
   const nav = NAV.filter((item) => !item.managerOnly || manager);
-  const urgent = allAlerts(visibleCustomers(db), todayISO()).filter(
+  const more = nav.slice(BOTTOM_NAV);
+  const urgent = todoAlerts(db, todayISO()).filter(
     (a) => (a.level === "overdue" || a.level === "today") && a.owners.includes(db.currentStaff) && (manager || a.action !== "payment"),
   ).length;
 
@@ -191,7 +204,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
-        {nav.map((item) => (
+        {nav.slice(0, BOTTOM_NAV).map((item) => (
           <Link
             key={item.href}
             href={item.href}
@@ -202,7 +215,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             )}
           >
             <Icon d={item.icon} />
-            {item.label}
+            {item.short}
             {item.href === "/" && urgent > 0 && (
               <span className="absolute left-1/2 top-1 ml-1.5 rounded-full bg-rose-600 px-1.5 text-[10px] font-semibold text-white">
                 {urgent}
@@ -210,7 +223,41 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             )}
           </Link>
         ))}
+        <button
+          type="button"
+          onClick={() => setMoreOpen((v) => !v)}
+          aria-expanded={moreOpen}
+          className={cx(
+            "flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium",
+            moreOpen || more.some((item) => isActive(item.href)) ? "text-brand-700" : "text-slate-500",
+          )}
+        >
+          <Icon d={ICON.more} />
+          Thêm
+        </button>
       </nav>
+      {moreOpen && (
+        <div className="lg:hidden">
+          <div className="fixed inset-0 z-30 bg-slate-900/20" onClick={() => setMoreOpen(false)} />
+          <div className="fixed bottom-[calc(3.75rem+env(safe-area-inset-bottom))] right-2 z-40 w-56 rounded-xl bg-white py-1 shadow-lg ring-1 ring-slate-200">
+            {more.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setMoreOpen(false)}
+                aria-current={isActive(item.href) ? "page" : undefined}
+                className={cx(
+                  "flex items-center gap-3 px-4 py-3 text-sm font-medium",
+                  isActive(item.href) ? "text-brand-800" : "text-slate-700 active:bg-slate-50",
+                )}
+              >
+                <Icon d={item.icon} />
+                {item.label}
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
 
       {changingPassword && <PasswordDialog onClose={() => setChangingPassword(false)} />}
       <Toaster />

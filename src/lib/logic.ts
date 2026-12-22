@@ -227,7 +227,7 @@ export interface Alert {
   title: string;
   detail: string;
   due: string;
-  action: "care" | "sstf" | "payment" | "edit" | "open";
+  action: "care" | "sstf" | "payment" | "english" | "edit" | "open";
   session?: number;
   owners: string[];
 }
@@ -235,7 +235,7 @@ export interface Alert {
 const SOON_DAYS = 7;
 const VISA_END_NOTICE_DAYS = 30;
 
-function levelFor(due: string, today: string): AlertLevel | null {
+export function levelFor(due: string, today: string): AlertLevel | null {
   const d = diffDays(due, today);
   if (d < 0) return "overdue";
   if (d === 0) return "today";
@@ -243,7 +243,7 @@ function levelFor(due: string, today: string): AlertLevel | null {
   return null;
 }
 
-function dueText(due: string, today: string): string {
+export function dueText(due: string, today: string): string {
   const d = diffDays(due, today);
   if (d < 0) return `Quá hạn ${-d} ngày (hẹn ${fmt(due)})`;
   if (d === 0) return "Đến hạn hôm nay";

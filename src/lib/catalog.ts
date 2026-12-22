@@ -1,4 +1,4 @@
-import type { Collection, Sector, Status, StrKey, TaskStatus } from "./types";
+import type { Collection, LeadStatus, Sector, Status, StrKey, TaskStatus } from "./types";
 
 // SSTF tasks go to this person by default; when no such account exists they
 // go to the staff member in charge of the customer.
@@ -143,6 +143,66 @@ export const CARE_SESSIONS: { n: number; label: string; owner: CareOwner; prompt
 
 // The 450-day call about future plans is made by this person.
 export const DIRECTOR = "Sơn";
+
+// ---------- consulting ----------
+
+// The consulting sheet keeps its own lists; they differ from the customer ones.
+export const LEAD_SOURCES = ["Tiktok", "Facebook", "Giới thiệu", "Youtube"];
+export const LEAD_EDUCATION = ["Đại học", "Cao đẳng", "Trung cấp", "THPT"];
+export const LEAD_ENGLISH = ["Tốt", "Trung bình", "Yếu", "Mất gốc"];
+// The fields on offer depend on the programme.
+export const PROGRAMS: Record<string, string[]> = {
+  "Đan Mạch": ["Chăn nuôi", "Trồng trọt", "Nhà hàng - Khách sạn"],
+  Đức: ["Thực phẩm", "Bán hàng", "Phụ bếp", "Chăn nuôi"],
+};
+export const LEAD_FIRST_YEAR = 2024;
+
+export const LEAD_STATUS: Record<LeadStatus, { label: string; badge: string; dot: string }> = {
+  follow_up: { label: "Cần follow up", badge: "bg-amber-50 text-amber-800 ring-amber-200", dot: "bg-amber-500" },
+  won: { label: "Đã chốt", badge: "bg-emerald-50 text-emerald-800 ring-emerald-200", dot: "bg-emerald-500" },
+  dropped: { label: "Drop", badge: "bg-slate-100 text-slate-700 ring-slate-200", dot: "bg-slate-400" },
+};
+export const LEAD_STATUSES: LeadStatus[] = ["follow_up", "won", "dropped"];
+
+// ---------- English classes ----------
+
+export type Stage = "wait_basic" | "basic" | "wait_ielts" | "ielts" | "wait_vn" | "vn" | "wait_foreign" | "foreign" | "done";
+
+const WAITING = "bg-amber-50 text-amber-800 ring-amber-200";
+const STUDYING = "bg-sky-50 text-sky-800 ring-sky-200";
+
+// In the order a student goes through them.
+export const STAGES: { value: Stage; label: string; short: string; badge: string }[] = [
+  { value: "wait_basic", label: "Chờ lớp căn bản (mất gốc)", short: "Chờ căn bản", badge: WAITING },
+  { value: "basic", label: "Đang học lớp căn bản", short: "Học căn bản", badge: STUDYING },
+  { value: "wait_ielts", label: "Chờ lớp IELTS", short: "Chờ IELTS", badge: WAITING },
+  { value: "ielts", label: "Đang học IELTS", short: "Học IELTS", badge: STUDYING },
+  { value: "wait_vn", label: "Chờ lớp giao tiếp với GVVN", short: "Chờ GVVN", badge: WAITING },
+  { value: "vn", label: "Đang học giao tiếp với GVVN", short: "Học GVVN", badge: STUDYING },
+  { value: "wait_foreign", label: "Chờ lớp giao tiếp với GVNN", short: "Chờ GVNN", badge: WAITING },
+  { value: "foreign", label: "Đang học với GVNN", short: "Học GVNN", badge: STUDYING },
+  { value: "done", label: "Hoàn thành các lớp học", short: "Hoàn thành", badge: "bg-emerald-50 text-emerald-800 ring-emerald-200" },
+];
+
+// A student at this level starts with the basic class; everyone else starts with IELTS.
+export const NEEDS_BASIC_LEVEL = "Mất gốc";
+
+export const BASIC_TEACHERS = ["Thông"];
+export const IELTS_TEACHERS = ["Thông", "Tuấn", "Toàn"];
+export const VN_TEACHERS = ["Thư", "Trung", "Lam"];
+export const FOREIGN_TEACHERS = ["Jean", "Clay", "Lizzie", "Cley", "Stella"];
+export const TEACHERS = [...new Set([...BASIC_TEACHERS, ...IELTS_TEACHERS, ...VN_TEACHERS, ...FOREIGN_TEACHERS])];
+
+export const BASIC_READY = "Sẵn sàng luyện thi IELTS";
+export const BASIC_NOT_READY = "Chưa sẵn sàng";
+export const BASIC_RESULTS = [BASIC_READY, BASIC_NOT_READY];
+export const IELTS_RESULTS = ["Đạt", "Rớt"];
+export const VN_CLASS_TYPES = ["Giao tiếp phản xạ", "Giao tiếp theo chủ đề"];
+
+// Reminders: how long after the earlier step the next one is due.
+export const IELTS_EXAM_MONTHS = 3; // sit the exam this long after the IELTS class starts
+export const VN_AFTER_EXAM_DAYS = 21; // class with a Vietnamese teacher after the exam
+export const FOREIGN_AFTER_VN_DAYS = 14; // class with a foreign teacher after the previous one ends
 
 export const FIELD_LABEL: Partial<Record<StrKey, string>> = {
   code: "Mã khách hàng",
