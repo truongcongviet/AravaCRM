@@ -50,6 +50,7 @@ export default function AlertRow({
         ) : (
           <LinkButton href={`${href}?tab=${alert.action}`}>{alert.action === "sstf" ? "Xem task" : "Xem công nợ"}</LinkButton>
         ))}
+      {alert.action === "english" && <LinkButton href={`/tieng-anh/${c.id}`}>Xem lớp học</LinkButton>}
       {alert.action === "edit" && <LinkButton href={`${href}/sua`}>Bổ sung</LinkButton>}
       {alert.action === "open" && showCustomer && <LinkButton href={href}>Mở hồ sơ</LinkButton>}
     </li>

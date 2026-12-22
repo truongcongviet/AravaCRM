@@ -5,7 +5,23 @@ import { DEFAULT_SSTF_ASSIGNEE } from "./catalog";
 import { todayISO } from "./dates";
 import { setStaff, staffId, staffName } from "./staff";
 import { supabase } from "./supabase";
-import type { CareLog, Collection, Customer, Db, Payment, Sstf, SstfTask, Staff, Status, StrKey } from "./types";
+import type {
+  CareLog,
+  Collection,
+  Customer,
+  Db,
+  EnglishClass,
+  EnglishKey,
+  Lead,
+  LeadStatus,
+  Payment,
+  Sstf,
+  SstfTask,
+  Staff,
+  Status,
+  StrKey,
+  Student,
+} from "./types";
 
 // Data layer. Everything the signed-in user may see is loaded once and kept in
 // memory; each action updates that copy immediately and then writes to
@@ -181,15 +197,126 @@ function fromRow(r: Row): Customer {
   return c;
 }
 
+function leadFromRow(r: Row): Lead {
+  return {
+    id: str(r.id),
+    staff: staffName(str(r.staff_id)),
+    date: str(r.consulted_on),
+    name: str(r.name),
+    phone: str(r.phone),
+    gender: str(r.gender),
+    source: str(r.source),
+    education: str(r.education),
+    englishLevel: str(r.english_level),
+    program: str(r.program),
+    field: str(r.field),
+    status: (r.status as LeadStatus) ?? "follow_up",
+    note: str(r.note),
+    followUp: str(r.follow_up),
+  };
+}
+
+function leadToRow(l: Omit<Lead, "id">): Row {
+  return {
+    staff_id: staffId(l.staff),
+    consulted_on: l.date,
+    name: l.name,
+    phone: l.phone,
+    gender: l.gender,
+    source: l.source,
+    education: l.education,
+    english_level: l.englishLevel,
+    program: l.program,
+    field: l.field,
+    status: l.status,
+    note: l.note,
+    follow_up: l.followUp,
+  };
+}
+
+const ENGLISH_DATES: EnglishKey[] = [
+  "basicStart",
+  "basicEnd",
+  "ieltsStart",
+  "ieltsEnd",
+  "ieltsExamDate",
+  "vnStart",
+  "vnEnd",
+  "foreignStart",
+  "foreignEnd",
+];
+const ENGLISH_SCORES: EnglishKey[] = ["ieltsScore", "ieltsListening", "ieltsSpeaking", "ieltsReading", "ieltsWriting"];
+const ENGLISH_TEXT: EnglishKey[] = [
+  "basicTeacher",
+  "basicResult",
+  "basicReview",
+  "ieltsClass",
+  "ieltsTeacher",
+  "ieltsReview",
+  "ieltsResult",
+  "vnType",
+  "vnTeacher",
+  "vnReview",
+  "vnNote",
+  "foreignTeacher",
+  "foreignReview",
+  "foreignNote",
+];
+const ENGLISH_KEYS = [...ENGLISH_DATES, ...ENGLISH_SCORES, ...ENGLISH_TEXT];
+// basicStart → basic_start
+const column = (k: string) => k.replace(/[A-Z]/g, (m) => `_${m.toLowerCase()}`);
+
+function englishToRow(patch: Partial<EnglishClass>): Row {
+  const row: Row = {};
+  if (patch.tuitionPaid !== undefined) row.tuition_paid = patch.tuitionPaid;
+  for (const k of ENGLISH_DATES) if (patch[k] !== undefined) row[column(k)] = dateOrNull(patch[k]);
+  for (const k of ENGLISH_SCORES) if (patch[k] !== undefined) row[column(k)] = patch[k] === "" ? null : Number(patch[k]);
+  for (const k of ENGLISH_TEXT) if (patch[k] !== undefined) row[column(k)] = patch[k];
+  return row;
+}
+
+// The roster says who studies English; the class row (if any) holds the details.
+function studentsFrom(roster: Row[], classes: Row[]): Student[] {
+  const byCustomer = new Map(classes.map((r) => [str(r.customer_id), r]));
+  return roster
+    .map((r) => {
+      const e = byCustomer.get(str(r.id));
+      const s = {
+        id: str(r.id),
+        code: str(r.code),
+        name: str(r.name),
+        sector: str(r.sector),
+        staff: staffName(str(r.staff_id)),
+        englishDate: str(r.english_date),
+        englishLevel: str(r.english_level),
+        tuitionPaid: Boolean(e?.tuition_paid),
+      } as Student;
+      for (const k of ENGLISH_KEYS) s[k] = str(e?.[column(k)]);
+      return s;
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, "vi"));
+}
+
+const fetchEnglish = () => Promise.all([supabase.rpc("english_roster"), supabase.from("english_classes").select("*")]);
+
+// The roster follows the customers: call this after a change that may add or remove a student.
+async function refreshStudents() {
+  const [roster, classes] = await fetchEnglish();
+  if (roster.error || classes.error || !state.db) return;
+  set({ db: { ...state.db, students: studentsFrom(roster.data as Row[], classes.data as Row[]) } });
+}
+
 async function load(userId: string) {
-  const [profiles, customers] = await Promise.all([
+  const [profiles, customers, leads, [roster, classes]] = await Promise.all([
     supabase.from("profiles").select("id, name, email, phone, role, active, denmark_care").order("created_at"),
     supabase
       .from("customers")
       .select("*, sstf_tasks(*), care_logs(*), status_history(*), customer_fees(*), payments(*)")
       .order("created_at"),
+    supabase.from("leads").select("*").order("consulted_on", { ascending: false }).order("created_at", { ascending: false }),
+    fetchEnglish(),
   ]);
-  if (profiles.error || customers.error) {
+  if (profiles.error || customers.error || leads.error || roster.error || classes.error) {
     set({ error: "Không tải được dữ liệu. Kiểm tra mạng rồi tải lại trang." });
     return;
   }
@@ -209,7 +336,16 @@ async function load(userId: string) {
     return;
   }
   setStaff(staff);
-  set({ phase: "ready", db: { customers: (customers.data as Row[]).map(fromRow), currentStaff: me.name, staff } });
+  set({
+    phase: "ready",
+    db: {
+      customers: (customers.data as Row[]).map(fromRow),
+      leads: (leads.data as Row[]).map(leadFromRow),
+      students: studentsFrom(roster.data as Row[], classes.data as Row[]),
+      currentStaff: me.name,
+      staff,
+    },
+  });
 }
 
 async function reload() {
@@ -277,11 +413,20 @@ export const actions = {
     const { error } = await supabase.from("customers").update(toRow(c)).eq("id", c.id);
     if (error) return { error: error.code === DUPLICATE ? "duplicate" : "failed" };
     patchLocal(c.id, () => c);
+    void refreshStudents();
     return { id: c.id };
   },
 
   removeCustomer(id: string) {
-    if (state.db) set({ db: { ...state.db, customers: state.db.customers.filter((c) => c.id !== id) } });
+    if (state.db) {
+      set({
+        db: {
+          ...state.db,
+          customers: state.db.customers.filter((c) => c.id !== id),
+          students: state.db.students.filter((s) => s.id !== id),
+        },
+      });
+    }
     void commit(supabase.from("customers").delete().eq("id", id));
   },
 
@@ -289,13 +434,14 @@ export const actions = {
     const from = state.db?.customers.find((c) => c.id === id)?.status ?? null;
     const date = todayISO();
     patchLocal(id, (c) => ({ ...c, ...patch, status: to, history: [...c.history, { date, from, to, by: me(), note }] }));
+    // a cancelled customer leaves the English roster, a reopened one returns to it
     void commit(
       supabase
         .from("customers")
         .update({ ...toRow(patch), status: to })
         .eq("id", id),
       supabase.from("status_history").insert({ customer_id: id, date, from_status: from, to_status: to, by_id: staffId(me()), note }),
-    );
+    ).then(refreshStudents);
   },
 
   addCareLog(id: string, log: Omit<CareLog, "id">) {
@@ -393,5 +539,49 @@ export const actions = {
   setFeeOverride(id: string, feeOverride: number | null) {
     patchLocal(id, (c) => ({ ...c, feeOverride }));
     void commit(supabase.from("customer_fees").upsert({ customer_id: id, fee_override: feeOverride }));
+  },
+
+  // ---------- consulting ----------
+
+  addLead(lead: Omit<Lead, "id">) {
+    if (!state.db) return;
+    const id = crypto.randomUUID();
+    set({ db: { ...state.db, leads: [{ ...lead, id }, ...state.db.leads] } });
+    void commit(supabase.from("leads").insert({ ...leadToRow(lead), id }));
+  },
+
+  saveLead(lead: Lead) {
+    if (!state.db) return;
+    set({ db: { ...state.db, leads: state.db.leads.map((l) => (l.id === lead.id ? lead : l)) } });
+    void commit(supabase.from("leads").update(leadToRow(lead)).eq("id", lead.id));
+  },
+
+  removeLead(id: string) {
+    if (!state.db) return;
+    set({ db: { ...state.db, leads: state.db.leads.filter((l) => l.id !== id) } });
+    void commit(supabase.from("leads").delete().eq("id", id));
+  },
+
+  // ---------- English classes ----------
+
+  // Registering for English is a fact about the customer; the roster is rebuilt from it.
+  async enrollEnglish(id: string, englishDate: string, englishLevel: string) {
+    patchLocal(id, (c) => ({ ...c, englishDate, englishLevel }));
+    await commit(supabase.from("customers").update(toRow({ englishDate, englishLevel })).eq("id", id));
+    await refreshStudents();
+  },
+
+  saveEnglish(id: string, patch: Partial<EnglishClass>) {
+    if (!state.db) return;
+    set({ db: { ...state.db, students: state.db.students.map((s) => (s.id === id ? { ...s, ...patch } : s)) } });
+    const row = { ...englishToRow(patch), updated_at: new Date().toISOString() };
+    // A teacher may update a student's row but not create it, so an upsert
+    // (which needs the right to insert) is not an option here.
+    const write = async () => {
+      const updated = await supabase.from("english_classes").update(row).eq("customer_id", id).select("customer_id");
+      if (updated.error || updated.data.length) return updated;
+      return supabase.from("english_classes").insert({ ...row, customer_id: id });
+    };
+    void commit(write());
   },
 };
