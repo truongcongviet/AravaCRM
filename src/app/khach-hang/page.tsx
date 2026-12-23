@@ -205,7 +205,7 @@ function CustomerList() {
           <ul className="space-y-2 md:hidden">
             {rows.map((c) => (
               <li key={c.id}>
-                <Link href={`/khach-hang/${c.id}`} className="block rounded-xl bg-white p-3.5 ring-1 ring-slate-200 active:bg-slate-50">
+                <Link href={`/khach-hang/${c.id}`} className="block rounded-xl bg-surface p-3.5 ring-1 ring-slate-200 active:bg-slate-50">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="truncate font-medium text-slate-900">{c.name}</div>
@@ -240,7 +240,7 @@ function CustomerList() {
                     <li key={c.id}>
                       <Link
                         href={`/khach-hang/${c.id}`}
-                        className="block rounded-lg bg-white p-3 ring-1 ring-slate-200 hover:ring-slate-300"
+                        className="block rounded-lg bg-surface p-3 ring-1 ring-slate-200 hover:ring-slate-300"
                       >
                         <div className="text-sm font-medium text-slate-900">{c.name}</div>
                         <div className="text-xs text-slate-500">

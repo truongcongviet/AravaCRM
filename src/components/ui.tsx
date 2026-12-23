@@ -12,10 +12,10 @@ const BUTTON_BASE =
   "inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-1 disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap";
 
 const BUTTON_VARIANT = {
-  primary: "bg-brand-600 text-white hover:bg-brand-700",
-  secondary: "bg-white text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50",
+  primary: "bg-brand-600 text-white hover:bg-brand-700 dark:hover:bg-brand-500",
+  secondary: "bg-surface text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50",
   ghost: "text-slate-600 hover:bg-slate-100",
-  danger: "bg-white text-rose-700 ring-1 ring-inset ring-rose-200 hover:bg-rose-50",
+  danger: "bg-surface text-rose-700 ring-1 ring-inset ring-rose-200 hover:bg-rose-50",
 };
 
 type Variant = keyof typeof BUTTON_VARIANT;
@@ -70,7 +70,7 @@ export const LEVEL_STYLE: Record<AlertLevel, { text: string; dot: string; bg: st
 };
 
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div {...props} className={cx("rounded-xl bg-white ring-1 ring-slate-200", className)} />;
+  return <div {...props} className={cx("rounded-xl bg-surface ring-1 ring-slate-200", className)} />;
 }
 
 export function PageHeader({ title, subtitle, children }: { title: string; subtitle?: React.ReactNode; children?: React.ReactNode }) {
@@ -86,7 +86,7 @@ export function PageHeader({ title, subtitle, children }: { title: string; subti
 }
 
 export const INPUT =
-  "block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm text-slate-900 ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-brand-500 focus:outline-none";
+  "block w-full rounded-lg border-0 bg-surface px-3 py-2 text-sm text-slate-900 ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-brand-500 focus:outline-none";
 
 export function Field({
   label,
@@ -175,14 +175,14 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="flex max-h-[92dvh] w-full flex-col rounded-t-2xl bg-white shadow-xl sm:max-w-lg sm:rounded-2xl"
+        className="flex max-h-[92dvh] w-full flex-col rounded-t-2xl bg-surface shadow-xl sm:max-w-lg sm:rounded-2xl"
       >
         <div className="flex items-start gap-3 border-b border-slate-200 px-5 py-4">
           <div className="min-w-0 flex-1">
@@ -211,7 +211,7 @@ export function Modal({
 
 export function Empty({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center">
+    <div className="rounded-xl border border-dashed border-slate-300 bg-surface px-6 py-10 text-center">
       <p className="text-sm font-medium text-slate-700">{title}</p>
       {children && <div className="mt-1 text-sm text-slate-500">{children}</div>}
     </div>
@@ -309,7 +309,7 @@ export function Toaster() {
       {current && (
         <div
           key={current.id}
-          className="flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-sm font-medium text-white shadow-lg"
+          className="flex items-center gap-2 rounded-full bg-neutral-800 px-4 py-2 text-sm font-medium text-white shadow-lg ring-1 ring-white/10"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} className="h-4 w-4 text-emerald-400" aria-hidden>
             <path strokeLinecap="round" strokeLinejoin="round" d="m5 12.5 4.5 4.5L19 7.5" />
@@ -360,12 +360,12 @@ export function Pills<T extends string>({
           className={cx(
             "rounded-full px-3 py-1.5 text-sm font-medium whitespace-nowrap ring-1 ring-inset transition-colors",
             value === o.value
-              ? "bg-slate-900 text-white ring-slate-900"
+              ? "bg-slate-900 text-surface ring-slate-900"
               : o.danger && o.count > 0
-                ? "bg-white text-rose-700 ring-rose-200 hover:bg-rose-50"
+                ? "bg-surface text-rose-700 ring-rose-200 hover:bg-rose-50"
                 : o.count === 0
-                  ? "bg-transparent text-slate-400 ring-slate-200 hover:bg-white"
-                  : "bg-white text-slate-700 ring-slate-200 hover:bg-slate-50",
+                  ? "bg-transparent text-slate-400 ring-slate-200 hover:bg-surface"
+                  : "bg-surface text-slate-700 ring-slate-200 hover:bg-slate-50",
           )}
         >
           {o.label} <span className="tabular-nums opacity-60">{o.count}</span>
@@ -449,7 +449,7 @@ export function Avatar({ name, role, className }: { name: string; role: Role; cl
         {name.trim().charAt(0).toUpperCase()}
       </span>
       {admin && (
-        <span className="absolute -bottom-1 -right-1 flex h-[52%] w-[52%] items-center justify-center rounded-full bg-amber-400 text-white ring-2 ring-white">
+        <span className="absolute -bottom-1 -right-1 flex h-[52%] w-[52%] items-center justify-center rounded-full bg-amber-400 text-white ring-2 ring-surface">
           <RoleIcon role="manager" className="h-[78%] w-[78%]" />
         </span>
       )}
@@ -495,7 +495,7 @@ export function Segmented<T extends string>({
           aria-pressed={value === o.value}
           className={cx(
             "rounded-md px-3 py-1.5 text-sm font-medium transition-colors whitespace-nowrap",
-            value === o.value ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900",
+            value === o.value ? "bg-surface text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900",
           )}
         >
           {o.label}

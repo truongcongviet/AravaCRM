@@ -15,7 +15,7 @@ const DEADLINE_DAYS = 7;
 const STATUSES = Object.keys(TASK_STATUS) as TaskStatus[];
 
 const TASK_STYLE: Record<TaskStatus, string> = {
-  todo: "bg-white text-slate-700 ring-slate-300",
+  todo: "bg-surface text-slate-700 ring-slate-300",
   doing: "bg-amber-50 text-amber-800 ring-amber-300",
   done: "bg-emerald-50 text-emerald-800 ring-emerald-300",
 };

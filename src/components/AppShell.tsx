@@ -8,6 +8,7 @@ import { todayISO } from "@/lib/dates";
 import { todoAlerts } from "@/lib/english";
 import { isManager } from "@/lib/logic";
 import { actions, useAuth, useDb } from "@/lib/store";
+import { setTheme, useTheme, type Theme } from "@/lib/theme";
 import Login from "./Login";
 import PasswordDialog from "./PasswordDialog";
 import { Avatar, Button, Loading, RoleBadge, Toaster, cx } from "./ui";
@@ -18,6 +19,7 @@ const ICON = {
     "M20.25 8.511c.884.284 1.5 1.128 1.5 2.097v4.286c0 1.136-.847 2.1-1.98 2.193-.34.027-.68.052-1.02.072v3.091l-3-3c-1.354 0-2.694-.055-4.02-.163a2.115 2.115 0 0 1-.825-.242m9.345-8.334a2.126 2.126 0 0 0-.476-.095 48.64 48.64 0 0 0-8.048 0c-1.131.094-1.976 1.057-1.976 2.192v4.286c0 .837.46 1.58 1.155 1.951m9.345-8.334V6.637c0-1.621-1.152-3.026-2.76-3.235A48.455 48.455 0 0 0 11.25 3c-2.115 0-4.198.137-6.24.402-1.608.209-2.76 1.614-2.76 3.235v6.226c0 1.621 1.152 3.026 2.76 3.235.577.075 1.157.14 1.74.194V21l4.155-4.155",
   english:
     "M4.26 10.147a60.438 60.438 0 0 0-.491 6.347A48.62 48.62 0 0 1 12 20.904a48.62 48.62 0 0 1 8.232-4.41 60.46 60.46 0 0 0-.491-6.347m-15.482 0a50.636 50.636 0 0 0-2.658-.813A59.906 59.906 0 0 1 12 3.493a59.903 59.903 0 0 1 10.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.717 50.717 0 0 1 12 13.489a50.702 50.702 0 0 1 7.74-3.342M6.75 15a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm0 0v-3.675A55.378 55.378 0 0 1 12 8.443m-7.007 11.55A5.981 5.981 0 0 0 6.75 15.75v-1.5",
+  moon: "M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z",
   more: "M6.75 12a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0ZM12.75 12a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0ZM18.75 12a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z",
   customers:
     "M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z",
@@ -53,8 +55,33 @@ function Icon({ d }: { d: string }) {
   );
 }
 
+// Light / dark switch, shown next to the account actions.
+function ThemeSwitch({ theme, className }: { theme: Theme; className?: string }) {
+  const dark = theme === "dark";
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={dark}
+      onClick={() => setTheme(dark ? "light" : "dark")}
+      className={cx("flex w-full items-center gap-2 text-left text-slate-600 hover:bg-slate-100 hover:text-slate-900", className)}
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} className="h-4 w-4 shrink-0" aria-hidden>
+        <path strokeLinecap="round" strokeLinejoin="round" d={ICON.moon} />
+      </svg>
+      <span className="flex-1">Giao diện tối</span>
+      <span
+        className={cx("flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors", dark ? "bg-brand-600" : "bg-slate-300")}
+      >
+        <span className={cx("h-4 w-4 rounded-full bg-white shadow transition-transform", dark && "translate-x-4")} />
+      </span>
+    </button>
+  );
+}
+
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const theme = useTheme();
   const { phase, error } = useAuth();
   const db = useDb();
   const [changingPassword, setChangingPassword] = useState(false);
@@ -89,7 +116,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-dvh">
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-slate-200 bg-surface lg:flex">
         <Link href="/" className="flex items-center gap-3 px-5 py-5">
           <Image src="/logo.png" alt="" width={40} height={40} priority />
           <div>
@@ -111,7 +138,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               <Icon d={item.icon} />
               <span className="flex-1">{item.label}</span>
               {item.href === "/" && urgent > 0 && (
-                <span className="rounded-full bg-rose-600 px-1.5 py-0.5 text-xs font-semibold leading-none text-white">{urgent}</span>
+                <span className="rounded-full bg-danger px-1.5 py-0.5 text-xs font-semibold leading-none text-white">{urgent}</span>
               )}
             </Link>
           ))}
@@ -124,6 +151,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               <RoleBadge role={role} className="mt-0.5" />
             </div>
           </div>
+          <ThemeSwitch theme={theme} className="mt-2 rounded-md px-2 py-1.5 text-xs font-medium" />
           <div className="mt-1 grid grid-cols-2 gap-1 text-xs font-medium">
             <button
               type="button"
@@ -144,7 +172,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 lg:hidden">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-200 bg-surface px-4 py-3 lg:hidden">
           <Link href="/" className="flex items-center gap-2 text-base font-semibold text-slate-900">
             <Image src="/logo.png" alt="" width={28} height={28} priority />
             ARAVA
@@ -166,10 +194,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             {accountOpen && (
               <>
                 <div className="fixed inset-0 z-10" onClick={() => setAccountOpen(false)} />
-                <div className="absolute right-0 z-20 mt-1 w-48 rounded-lg bg-white py-1 shadow-lg ring-1 ring-slate-200">
+                <div className="absolute right-0 z-20 mt-1 w-52 rounded-lg bg-surface py-1 shadow-lg ring-1 ring-slate-200">
                   <div className="border-b border-slate-100 px-3 py-2">
                     <RoleBadge role={role} />
                   </div>
+                  <ThemeSwitch theme={theme} className="px-3 py-2.5 text-sm" />
                   <button
                     type="button"
                     onClick={() => {
@@ -193,7 +222,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
         {error && (
-          <div role="alert" className="flex items-start justify-between gap-3 bg-rose-600 px-4 py-2 text-sm text-white">
+          <div role="alert" className="flex items-start justify-between gap-3 bg-danger px-4 py-2 text-sm text-white">
             <span>{error}</span>
             <button type="button" onClick={() => actions.clearError()} className="shrink-0 underline">
               Đóng
@@ -203,7 +232,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-5 sm:px-6 lg:pb-10 lg:pt-8">{children}</main>
       </div>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-slate-200 bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
         {nav.slice(0, BOTTOM_NAV).map((item) => (
           <Link
             key={item.href}
@@ -217,7 +246,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <Icon d={item.icon} />
             {item.short}
             {item.href === "/" && urgent > 0 && (
-              <span className="absolute left-1/2 top-1 ml-1.5 rounded-full bg-rose-600 px-1.5 text-[10px] font-semibold text-white">
+              <span className="absolute left-1/2 top-1 ml-1.5 rounded-full bg-danger px-1.5 text-[10px] font-semibold text-white">
                 {urgent}
               </span>
             )}
@@ -238,8 +267,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </nav>
       {moreOpen && (
         <div className="lg:hidden">
-          <div className="fixed inset-0 z-30 bg-slate-900/20" onClick={() => setMoreOpen(false)} />
-          <div className="fixed bottom-[calc(3.75rem+env(safe-area-inset-bottom))] right-2 z-40 w-56 rounded-xl bg-white py-1 shadow-lg ring-1 ring-slate-200">
+          <div className="fixed inset-0 z-30 bg-black/25" onClick={() => setMoreOpen(false)} />
+          <div className="fixed bottom-[calc(3.75rem+env(safe-area-inset-bottom))] right-2 z-40 w-56 rounded-xl bg-surface py-1 shadow-lg ring-1 ring-slate-200">
             {more.map((item) => (
               <Link
                 key={item.href}

@@ -185,7 +185,7 @@ export default function EnglishPage() {
                     <li key={s.id}>
                       <Link
                         href={`/tieng-anh/${s.id}`}
-                        className="block rounded-xl bg-white p-3.5 ring-1 ring-slate-200 active:bg-slate-50"
+                        className="block rounded-xl bg-surface p-3.5 ring-1 ring-slate-200 active:bg-slate-50"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">

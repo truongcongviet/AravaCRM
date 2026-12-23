@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* `dark:` follows the theme the user picked (data-theme on <html>), not only the system setting. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
@@ -17,9 +20,116 @@
   --color-brand-700: #9b0f19;
   --color-brand-800: #800f17;
   --color-brand-900: #6b1218;
+
+  /* cards, inputs, menus: use bg-surface, never bg-white, so they follow the theme */
+  --color-surface: #ffffff;
+  /* solid red behind white text; unlike rose-600 it is the same in both themes */
+  --color-danger: #e11d48;
+}
+
+:root {
+  --page: #f5f6f8;
+  --ink: #0f172a;
+  /* chart series, in their fixed order (blue, orange, green, yellow) */
+  --chart-1: #2a78d6;
+  --chart-2: #eb6834;
+  --chart-3: #1baf7a;
+  --chart-4: #eda100;
+}
+
+/* Dark theme. The screens are written once with the light palette; here each
+   shade is given its dark counterpart, so "text-slate-900" stays the main text
+   and "bg-amber-50" stays a faint amber wash. Rules of the remap:
+   - slate: the scale is turned around (50 = just above the card, 900 = main text)
+   - 50–300 of a colour: washes and outlines, mixed into the card colour
+   - 400–500: dots and solid fills, unchanged
+   - 600–900: text, so they become the light tints */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0b0f17;
+  --ink: #f1f4f8;
+  --color-surface: #151b26;
+
+  --chart-1: #3987e5;
+  --chart-2: #d95926;
+  --chart-3: #199e70;
+  --chart-4: #c98500;
+
+  --color-slate-50: #1b2230;
+  --color-slate-100: #232b3a;
+  --color-slate-200: #2e3849;
+  --color-slate-300: #445065;
+  --color-slate-400: #7d8ba3;
+  --color-slate-500: #97a3b6;
+  --color-slate-600: #b0bac9;
+  --color-slate-700: #cbd3df;
+  --color-slate-800: #e2e7ee;
+  --color-slate-900: #f1f4f8;
+
+  --color-brand-50: color-mix(in oklab, #d0404c 14%, #151b26);
+  --color-brand-100: color-mix(in oklab, #d0404c 22%, #151b26);
+  --color-brand-200: color-mix(in oklab, #d0404c 34%, #151b26);
+  --color-brand-300: color-mix(in oklab, #d0404c 60%, #151b26);
+  --color-brand-700: #f2959c;
+  --color-brand-800: #f7b6bb;
+  --color-brand-900: #fbdcde;
+
+  --color-rose-50: color-mix(in oklab, #f43f5e 13%, #151b26);
+  --color-rose-100: color-mix(in oklab, #f43f5e 20%, #151b26);
+  --color-rose-200: color-mix(in oklab, #f43f5e 34%, #151b26);
+  --color-rose-300: color-mix(in oklab, #f43f5e 50%, #151b26);
+  --color-rose-600: #fb7185;
+  --color-rose-700: #fda4af;
+  --color-rose-800: #fecdd3;
+  --color-rose-900: #ffe4e6;
+
+  --color-amber-50: color-mix(in oklab, #f59e0b 13%, #151b26);
+  --color-amber-100: color-mix(in oklab, #f59e0b 20%, #151b26);
+  --color-amber-200: color-mix(in oklab, #f59e0b 34%, #151b26);
+  --color-amber-300: color-mix(in oklab, #f59e0b 50%, #151b26);
+  --color-amber-600: #fbbf24;
+  --color-amber-700: #fcd34d;
+  --color-amber-800: #fde68a;
+  --color-amber-900: #fef3c7;
+
+  --color-emerald-50: color-mix(in oklab, #10b981 13%, #151b26);
+  --color-emerald-100: color-mix(in oklab, #10b981 20%, #151b26);
+  --color-emerald-200: color-mix(in oklab, #10b981 34%, #151b26);
+  --color-emerald-300: color-mix(in oklab, #10b981 50%, #151b26);
+  --color-emerald-600: #34d399;
+  --color-emerald-700: #6ee7b7;
+  --color-emerald-800: #a7f3d0;
+  --color-emerald-900: #d1fae5;
+
+  --color-sky-50: color-mix(in oklab, #0ea5e9 13%, #151b26);
+  --color-sky-100: color-mix(in oklab, #0ea5e9 20%, #151b26);
+  --color-sky-200: color-mix(in oklab, #0ea5e9 34%, #151b26);
+  --color-sky-300: color-mix(in oklab, #0ea5e9 50%, #151b26);
+  --color-sky-600: #38bdf8;
+  --color-sky-700: #7dd3fc;
+  --color-sky-800: #bae6fd;
+  --color-sky-900: #e0f2fe;
+
+  --color-violet-50: color-mix(in oklab, #8b5cf6 13%, #151b26);
+  --color-violet-100: color-mix(in oklab, #8b5cf6 20%, #151b26);
+  --color-violet-200: color-mix(in oklab, #8b5cf6 34%, #151b26);
+  --color-violet-300: color-mix(in oklab, #8b5cf6 50%, #151b26);
+  --color-violet-600: #a78bfa;
+  --color-violet-700: #c4b5fd;
+  --color-violet-800: #ddd6fe;
+  --color-violet-900: #ede9fe;
+
+  --color-teal-50: color-mix(in oklab, #14b8a6 13%, #151b26);
+  --color-teal-100: color-mix(in oklab, #14b8a6 20%, #151b26);
+  --color-teal-200: color-mix(in oklab, #14b8a6 34%, #151b26);
+  --color-teal-300: color-mix(in oklab, #14b8a6 50%, #151b26);
+  --color-teal-600: #2dd4bf;
+  --color-teal-700: #5eead4;
+  --color-teal-800: #99f6e4;
+  --color-teal-900: #ccfbf1;
 }
 
 body {
-  background: #f5f6f8;
-  color: #0f172a;
+  background: var(--page);
+  color: var(--ink);
 }

@@ -190,7 +190,7 @@ export default function PaymentsPage() {
           <ul className="space-y-2 md:hidden">
             {rows.map((c) => (
               <li key={c.id}>
-                <Link href={`/khach-hang/${c.id}?tab=payment`} className="block rounded-xl bg-white p-3.5 ring-1 ring-slate-200">
+                <Link href={`/khach-hang/${c.id}?tab=payment`} className="block rounded-xl bg-surface p-3.5 ring-1 ring-slate-200">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="truncate font-medium text-slate-900">{c.name}</div>

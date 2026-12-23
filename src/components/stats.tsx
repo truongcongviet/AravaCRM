@@ -82,7 +82,7 @@ export function Table({
         <table className="mt-2 w-full text-sm">
           <thead className="text-xs text-slate-500">
             <tr className="border-b border-slate-200">
-              <th className="sticky left-0 bg-white px-5 py-2 text-left font-medium">{corner}</th>
+              <th className="sticky left-0 bg-surface px-5 py-2 text-left font-medium">{corner}</th>
               {columns.map((c) => (
                 <th key={c} className="px-2 py-2 text-right font-medium last:pr-5">
                   {c}
@@ -93,7 +93,7 @@ export function Table({
           <tbody className="divide-y divide-slate-100 tabular-nums">
             {rows.map((r) => (
               <tr key={r.label} className={r.strong ? "bg-slate-50 font-semibold text-slate-900" : undefined}>
-                <td className={cx("sticky left-0 px-5 py-2 text-slate-900", r.strong ? "bg-slate-50" : "bg-white")}>{r.label}</td>
+                <td className={cx("sticky left-0 px-5 py-2 text-slate-900", r.strong ? "bg-slate-50" : "bg-surface")}>{r.label}</td>
                 {r.values.map((v, i) => (
                   <td key={i} className={cx("px-2 py-2 text-right last:pr-5", v === 0 && !r.strong && "text-slate-300")}>
                     {v === 0 && !r.strong ? "·" : v}
@@ -111,7 +111,8 @@ export function Table({
 // ---------- charts with several series ----------
 
 // Series colours, always handed out in this order so a series keeps its colour.
-const SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"];
+// The values live in globals.css, one set per theme.
+const SERIES = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)"];
 
 function ChartCard({ title, note, series, children }: { title: string; note?: string; series: string[]; children: React.ReactNode }) {
   return (
