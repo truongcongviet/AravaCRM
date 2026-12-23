@@ -43,7 +43,7 @@ export default function Login() {
 
   return (
     <div className="flex min-h-dvh items-center justify-center px-4">
-      <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-2xl bg-white p-6 ring-1 ring-slate-200">
+      <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-2xl bg-surface p-6 ring-1 ring-slate-200">
         <div className="flex items-center gap-3">
           <Image src="/logo.png" alt="" width={48} height={48} priority />
           <div>

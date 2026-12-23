@@ -123,7 +123,7 @@ export default function LeadDialog({ lead, onClose }: { lead?: Lead; onClose: ()
         <div className="flex flex-wrap gap-2">
           <a
             href={`tel:${phone}`}
-            className="rounded-lg bg-white px-2.5 py-1 text-sm font-medium text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"
+            className="rounded-lg bg-surface px-2.5 py-1 text-sm font-medium text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"
           >
             Gọi {draft.phone.trim()}
           </a>
@@ -131,7 +131,7 @@ export default function LeadDialog({ lead, onClose }: { lead?: Lead; onClose: ()
             href={`https://zalo.me/${phone}`}
             target="_blank"
             rel="noreferrer"
-            className="rounded-lg bg-white px-2.5 py-1 text-sm font-medium text-sky-700 ring-1 ring-slate-200 hover:bg-sky-50"
+            className="rounded-lg bg-surface px-2.5 py-1 text-sm font-medium text-sky-700 ring-1 ring-slate-200 hover:bg-sky-50"
           >
             Zalo
           </a>

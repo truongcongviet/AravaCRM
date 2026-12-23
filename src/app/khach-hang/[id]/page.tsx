@@ -88,8 +88,8 @@ function Stepper({ c }: { c: Customer }) {
               className={cx(
                 "relative z-10 mx-auto flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold",
                 done && "bg-emerald-500 text-white",
-                current && (closed ? "bg-rose-500 text-white" : "bg-white text-emerald-700 ring-2 ring-emerald-500"),
-                !done && !current && "bg-white text-slate-400 ring-1 ring-slate-300",
+                current && (closed ? "bg-rose-500 text-white" : "bg-surface text-emerald-700 ring-2 ring-emerald-500"),
+                !done && !current && "bg-surface text-slate-400 ring-1 ring-slate-300",
               )}
             >
               {done ? "✓" : i + 1}
@@ -464,7 +464,7 @@ function SstfTab({ c, today, editable, me }: { c: Customer; today: string; edita
                   "flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm ring-1 ring-inset",
                   wanted.includes(f.name)
                     ? "bg-brand-50 font-medium text-brand-800 ring-brand-300"
-                    : "bg-white text-slate-700 ring-slate-300",
+                    : "bg-surface text-slate-700 ring-slate-300",
                   !editable && "cursor-default opacity-60",
                 )}
               >
@@ -617,13 +617,13 @@ function CustomerDetail() {
                     href={`https://zalo.me/${phone}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="rounded-lg bg-white px-2.5 py-1 text-sm font-medium text-sky-700 ring-1 ring-slate-200 hover:bg-sky-50"
+                    className="rounded-lg bg-surface px-2.5 py-1 text-sm font-medium text-sky-700 ring-1 ring-slate-200 hover:bg-sky-50"
                   >
                     Zalo {c.zalo}
                   </a>
                   <a
                     href={`tel:${phone}`}
-                    className="rounded-lg bg-white px-2.5 py-1 text-sm font-medium text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"
+                    className="rounded-lg bg-surface px-2.5 py-1 text-sm font-medium text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"
                   >
                     Gọi
                   </a>
@@ -632,7 +632,7 @@ function CustomerDetail() {
               {c.email && (
                 <a
                   href={`mailto:${c.email}`}
-                  className="rounded-lg bg-white px-2.5 py-1 text-sm font-medium text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"
+                  className="rounded-lg bg-surface px-2.5 py-1 text-sm font-medium text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"
                 >
                   Email
                 </a>
@@ -657,7 +657,7 @@ function CustomerDetail() {
                 {menuOpen && (
                   <>
                     <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
-                    <ul className="absolute right-0 z-20 mt-1 w-56 rounded-lg bg-white py-1 shadow-lg ring-1 ring-slate-200">
+                    <ul className="absolute right-0 z-20 mt-1 w-56 rounded-lg bg-surface py-1 shadow-lg ring-1 ring-slate-200">
                       {menu.map((m) => (
                         <li key={m.label}>
                           <button

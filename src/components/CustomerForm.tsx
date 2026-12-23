@@ -195,7 +195,7 @@ export default function CustomerForm({ initial, customers, me }: { initial: Cust
         <CustomerField k="note" c={c} onChange={set} />
       </Card>
 
-      <div className="sticky bottom-16 z-10 flex items-center justify-end gap-2 rounded-xl bg-white/95 p-3 ring-1 ring-slate-200 backdrop-blur lg:bottom-4">
+      <div className="sticky bottom-16 z-10 flex items-center justify-end gap-2 rounded-xl bg-surface/95 p-3 ring-1 ring-slate-200 backdrop-blur lg:bottom-4">
         {(saveError || showError) && (
           <span className="mr-auto text-sm text-rose-600">{saveError || "Còn ô chưa hợp lệ, xem các ô báo đỏ."}</span>
         )}

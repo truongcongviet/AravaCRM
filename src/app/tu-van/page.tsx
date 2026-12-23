@@ -187,7 +187,7 @@ export default function ConsultingPage() {
                     <button
                       type="button"
                       onClick={() => setEditing(l)}
-                      className="block w-full rounded-xl bg-white p-3.5 text-left ring-1 ring-slate-200 active:bg-slate-50"
+                      className="block w-full rounded-xl bg-surface p-3.5 text-left ring-1 ring-slate-200 active:bg-slate-50"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
