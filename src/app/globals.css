@@ -129,6 +129,17 @@
   --color-teal-900: #ccfbf1;
 }
 
+/* Every dropdown draws this arrow instead of the system one. The system arrow
+   takes a different amount of room on Windows and macOS, which cut off the
+   selected text on Windows; with our own arrow the padding is all there is. */
+.select-arrow {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%237d8ba3' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 8 4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.5rem center;
+  background-size: 1.125rem;
+}
+
 body {
   background: var(--page);
   color: var(--ink);

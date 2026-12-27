@@ -24,7 +24,7 @@ const TASK_STYLE: Record<TaskStatus, string> = {
 function TaskCell({ c, index, me, today }: { c: Customer; index: number; me: string; today: string }) {
   const task = c.sstf.tasks[index];
   const mine = canEdit(c, me) || task.assignee === me;
-  const style = cx("w-full rounded-lg px-2 py-1.5 text-sm font-medium ring-1 ring-inset", TASK_STYLE[task.status]);
+  const style = cx("w-full rounded-lg py-1.5 pl-2 pr-7 text-sm font-medium ring-1 ring-inset", TASK_STYLE[task.status]);
   return (
     <div>
       {mine ? (
@@ -35,7 +35,7 @@ function TaskCell({ c, index, me, today }: { c: Customer; index: number; me: str
             actions.setTask(c.id, index, { status, doneDate: status === "done" ? today : "" });
           }}
           aria-label={`${SSTF_TASKS[index]} – ${c.name}`}
-          className={cx(style, "cursor-pointer")}
+          className={cx(style, "select-arrow cursor-pointer")}
         >
           {STATUSES.map((s) => (
             <option key={s} value={s}>

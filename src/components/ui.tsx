@@ -131,7 +131,7 @@ export function Select({
   placeholder?: string;
 }) {
   return (
-    <select {...props} className={cx(INPUT.replace("w-full ", ""), "pr-8", className ?? "w-full")}>
+    <select {...props} className={cx(INPUT.replace("w-full ", ""), "select-arrow pr-8", className ?? "w-full")}>
       {placeholder !== undefined && <option value="">{placeholder}</option>}
       {options.map((o) => {
         const opt = typeof o === "string" ? { value: o, label: o } : o;

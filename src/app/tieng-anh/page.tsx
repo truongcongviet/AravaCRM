@@ -11,6 +11,7 @@ import { todayISO } from "@/lib/dates";
 import { nextStep, stageMeta, stageOf, teacherOf, teachersOf } from "@/lib/english";
 import { staffNames } from "@/lib/staff";
 import { useDb } from "@/lib/store";
+import { matches } from "@/lib/text";
 import type { Student } from "@/lib/types";
 
 type Filter = "all" | Stage;
@@ -34,14 +35,11 @@ export default function EnglishPage() {
   if (!db) return <Loading />;
 
   const today = todayISO();
-  const q = query.trim().toLowerCase();
+  const q = query.trim();
   const teachers = [...new Set([...TEACHERS, ...db.students.flatMap(teachersOf)])];
   // everything except the stage filter, so the pill counts stay meaningful
   const pool = db.students.filter(
-    (s) =>
-      (!staff || s.staff === staff) &&
-      (!teacher || teachersOf(s).includes(teacher)) &&
-      (!q || [s.name, s.code].some((v) => v.toLowerCase().includes(q))),
+    (s) => (!staff || s.staff === staff) && (!teacher || teachersOf(s).includes(teacher)) && matches(query, s.name, s.code),
   );
   const rows = pool
     .filter((s) => filter === "all" || stageOf(s, today) === filter)
@@ -83,7 +81,7 @@ export default function EnglishPage() {
                 onChange={(e) => setStaff(e.target.value)}
                 options={staffNames()}
                 placeholder="Tất cả nhân viên"
-                className="min-w-0 flex-1 sm:w-44 sm:flex-none"
+                className="min-w-0 flex-1 sm:w-auto sm:flex-none"
                 aria-label="Nhân viên"
               />
               <Select
@@ -91,7 +89,7 @@ export default function EnglishPage() {
                 onChange={(e) => setTeacher(e.target.value)}
                 options={teachers}
                 placeholder="Tất cả giáo viên"
-                className="min-w-0 flex-1 sm:w-44 sm:flex-none"
+                className="min-w-0 flex-1 sm:w-auto sm:flex-none"
                 aria-label="Giáo viên"
               />
             </div>

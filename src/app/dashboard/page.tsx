@@ -135,17 +135,17 @@ export default function DashboardPage() {
             onChange={(e) => setStaff(e.target.value)}
             options={staffNames()}
             placeholder="Tất cả nhân viên"
-            className="w-44"
+            className="w-auto"
             aria-label="Nhân viên"
           />
         )}
-        <Select value={year} onChange={(e) => setYear(e.target.value)} options={[...years].reverse()} className="w-24" aria-label="Năm" />
+        <Select value={year} onChange={(e) => setYear(e.target.value)} options={[...years].reverse()} className="w-auto" aria-label="Năm" />
         <Select
           value={month}
           onChange={(e) => setMonth(e.target.value)}
           options={months.map((m) => ({ value: m, label: `Tháng ${Number(m)}` }))}
           placeholder="Cả năm"
-          className="w-32"
+          className="w-auto"
           aria-label="Tháng"
         />
       </PageHeader>

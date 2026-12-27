@@ -31,6 +31,7 @@ import {
   visibleCustomers,
 } from "@/lib/logic";
 import { useDb } from "@/lib/store";
+import { matches as found } from "@/lib/text";
 import type { Customer, Status } from "@/lib/types";
 
 // "overdue" and "has_visa" are shortcuts used by the dashboard cards.
@@ -63,15 +64,12 @@ function CustomerList() {
   if (!db) return <Loading />;
 
   const today = todayISO();
-  const q = query.trim().toLowerCase();
+  const q = query.trim();
   // everything except the status filter, so the pill counts stay meaningful
   const manager = isManager(db.currentStaff);
   const visible = visibleCustomers(db);
   const pool = visible.filter(
-    (c) =>
-      (!staff || c.staff === staff) &&
-      (!sector || c.sector === sector) &&
-      (!q || [c.name, c.code, c.zalo, c.email].some((v) => v.toLowerCase().includes(q))),
+    (c) => (!staff || c.staff === staff) && (!sector || c.sector === sector) && found(query, c.name, c.code, c.zalo, c.email),
   );
   const urgency = (c: Customer) => {
     const top = sortAlerts(customerAlerts(c, today))[0];
@@ -122,7 +120,7 @@ function CustomerList() {
               onChange={(e) => setStaff(e.target.value)}
               options={staffNames()}
               placeholder="Tất cả nhân viên"
-              className="min-w-0 flex-1 sm:w-44 sm:flex-none"
+              className="min-w-0 flex-1 sm:w-auto sm:flex-none"
               aria-label="Nhân viên"
             />
           )}
@@ -131,7 +129,7 @@ function CustomerList() {
             onChange={(e) => setSector(e.target.value)}
             options={SECTORS}
             placeholder="Tất cả lĩnh vực"
-            className="min-w-0 flex-1 sm:w-40 sm:flex-none"
+            className="min-w-0 flex-1 sm:w-auto sm:flex-none"
             aria-label="Lĩnh vực"
           />
         </div>

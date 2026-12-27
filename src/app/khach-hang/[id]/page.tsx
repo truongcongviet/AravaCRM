@@ -420,7 +420,7 @@ function SstfTab({ c, today, editable, me }: { c: Customer; today: string; edita
                     value={t.assignee}
                     onChange={(e) => actions.setTask(c.id, i, { assignee: e.target.value })}
                     options={staffNames()}
-                    className="w-28"
+                    className="w-auto"
                     aria-label="Nhân viên được giao"
                     disabled={!editable}
                   />
