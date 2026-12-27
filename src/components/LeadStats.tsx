@@ -84,17 +84,17 @@ export default function LeadStats({ leads, manager }: { leads: Lead[]; manager: 
             onChange={(e) => setStaff(e.target.value)}
             options={people}
             placeholder="Tất cả nhân viên"
-            className="min-w-0 flex-1 sm:w-44 sm:flex-none"
+            className="min-w-0 flex-1 sm:w-auto sm:flex-none"
             aria-label="Nhân viên"
           />
         )}
-        <Select value={year} onChange={(e) => setYear(e.target.value)} options={years} className="w-24" aria-label="Năm" />
+        <Select value={year} onChange={(e) => setYear(e.target.value)} options={years} className="w-auto" aria-label="Năm" />
         <Select
           value={month}
           onChange={(e) => setMonth(e.target.value)}
           options={MONTHS.map((m) => ({ value: m, label: `Tháng ${Number(m)}` }))}
           placeholder="Cả năm"
-          className="w-32"
+          className="w-auto"
           aria-label="Tháng"
         />
       </div>

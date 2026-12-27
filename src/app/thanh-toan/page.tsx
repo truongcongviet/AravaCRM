@@ -9,6 +9,7 @@ import { SECTORS } from "@/lib/catalog";
 import { fmt, todayISO } from "@/lib/dates";
 import { feeOf, hasFee, isManager, isPaymentOverdue, money, paidOf, payState, paymentDue, remainingOf } from "@/lib/logic";
 import { useDb } from "@/lib/store";
+import { matches } from "@/lib/text";
 import type { Customer } from "@/lib/types";
 
 type Filter = "open" | "overdue" | "no_invoice" | "paid" | "all";
@@ -56,8 +57,7 @@ export default function PaymentsPage() {
     paid: (c) => payState(c) === "paid",
     all: () => true,
   };
-  const q = query.trim().toLowerCase();
-  const pool = all.filter((c) => (!sector || c.sector === sector) && (!q || [c.name, c.code].some((v) => v.toLowerCase().includes(q))));
+  const pool = all.filter((c) => (!sector || c.sector === sector) && matches(query, c.name, c.code));
   const rows = pool
     .filter(test[filter])
     // most overdue first, customers without a due date last
@@ -125,7 +125,7 @@ export default function PaymentsPage() {
           onChange={(e) => setSector(e.target.value)}
           options={SECTORS}
           placeholder="Tất cả lĩnh vực"
-          className="w-full sm:w-40"
+          className="w-full sm:w-auto"
         />
       </div>
       <Pills value={filter} onChange={setFilter} options={pills} />
@@ -215,7 +215,7 @@ export default function PaymentsPage() {
 
       <div className="mb-2 mt-8 flex items-center gap-2">
         <h2 className="mr-auto text-sm font-semibold text-slate-700">Doanh thu theo tháng – {year}</h2>
-        <Select value={year} onChange={(e) => setYear(e.target.value)} options={years} className="w-24" aria-label="Năm" />
+        <Select value={year} onChange={(e) => setYear(e.target.value)} options={years} className="w-auto" aria-label="Năm" />
       </div>
       <Card className="overflow-hidden">
         <table className="w-full text-sm">

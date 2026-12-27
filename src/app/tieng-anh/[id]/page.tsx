@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import EnglishDialog from "@/components/EnglishDialog";
+import EnrollDialog from "@/components/EnrollDialog";
 import { Badge, Button, Card, Empty, LEVEL_STYLE, LinkButton, Loading, Segmented, cx, toast } from "@/components/ui";
 import { NEEDS_BASIC_LEVEL } from "@/lib/catalog";
 import { fmt, todayISO } from "@/lib/dates";
@@ -97,6 +98,7 @@ export default function StudentPage() {
   const { id } = useParams<{ id: string }>();
   const db = useDb();
   const [editing, setEditing] = useState<EnglishSection | null>(null);
+  const [editingEnrollment, setEditingEnrollment] = useState(false);
 
   if (!db) return <Loading />;
 
@@ -151,7 +153,18 @@ export default function StudentPage() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="p-5">
-          <h2 className="text-sm font-semibold text-slate-900">Thông tin học viên</h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-slate-900">Thông tin học viên</h2>
+            {office && (
+              <button
+                type="button"
+                onClick={() => setEditingEnrollment(true)}
+                className="text-sm font-medium text-brand-700 hover:underline"
+              >
+                Sửa
+              </button>
+            )}
+          </div>
           <dl className="mt-1 divide-y divide-slate-100">
             <Row label="Mã khách hàng">{s.code}</Row>
             <Row label="Ngày đăng ký học">{fmt(s.englishDate)}</Row>
@@ -225,6 +238,7 @@ export default function StudentPage() {
       </div>
 
       {editing && <EnglishDialog student={s} section={editing} onClose={() => setEditing(null)} />}
+      {editingEnrollment && <EnrollDialog student={s} onClose={() => setEditingEnrollment(false)} />}
     </>
   );
 }

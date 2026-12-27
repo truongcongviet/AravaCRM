@@ -8,6 +8,7 @@ import { LEAD_SOURCES, LEAD_STATUS, LEAD_STATUSES } from "@/lib/catalog";
 import { fmt } from "@/lib/dates";
 import { isManager, staffNames } from "@/lib/staff";
 import { useDb } from "@/lib/store";
+import { matches } from "@/lib/text";
 import type { Lead, LeadStatus } from "@/lib/types";
 
 type Filter = "all" | LeadStatus;
@@ -37,7 +38,7 @@ export default function ConsultingPage() {
   if (!db) return <Loading />;
 
   const manager = isManager(db.currentStaff);
-  const q = query.trim().toLowerCase();
+  const q = query.trim();
   // a number is found however it was spaced when typed in
   const qPhone = /^[\d\s.+-]+$/.test(q) ? q.replace(/\D/g, "") : "";
   // everything except the status filter, so the pill counts stay meaningful
@@ -45,9 +46,7 @@ export default function ConsultingPage() {
     (l) =>
       (!staff || l.staff === staff) &&
       (!source || l.source === source) &&
-      (!q ||
-        [l.name, l.note, l.followUp].some((v) => v.toLowerCase().includes(q)) ||
-        (qPhone !== "" && l.phone.replace(/\D/g, "").includes(qPhone))),
+      (matches(query, l.name, l.note, l.followUp) || (qPhone !== "" && l.phone.replace(/\D/g, "").includes(qPhone))),
   );
   const rows = pool.filter((l) => filter === "all" || l.status === filter).sort((a, b) => b.date.localeCompare(a.date));
   const filtered = q !== "" || staff !== "" || source !== "" || filter !== "all";
@@ -93,7 +92,7 @@ export default function ConsultingPage() {
                   onChange={(e) => setStaff(e.target.value)}
                   options={staffNames()}
                   placeholder="Tất cả nhân viên"
-                  className="min-w-0 flex-1 sm:w-44 sm:flex-none"
+                  className="min-w-0 flex-1 sm:w-auto sm:flex-none"
                   aria-label="Nhân viên"
                 />
               )}
@@ -102,7 +101,7 @@ export default function ConsultingPage() {
                 onChange={(e) => setSource(e.target.value)}
                 options={LEAD_SOURCES}
                 placeholder="Tất cả nguồn"
-                className="min-w-0 flex-1 sm:w-40 sm:flex-none"
+                className="min-w-0 flex-1 sm:w-auto sm:flex-none"
                 aria-label="Nguồn khách hàng"
               />
             </div>
